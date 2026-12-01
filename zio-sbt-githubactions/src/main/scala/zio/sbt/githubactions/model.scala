@@ -480,11 +480,16 @@ object ActionRef {
 /** A condition rendered under `if`, on a step or on a job. */
 sealed trait Condition {
 
+  /** The condition as the text of a GitHub expression, without `\${{ }}`. */
+  def expression: String
+
   /** Returns the conjunction of this condition and `other`. */
-  def &&(other: Condition): Condition
+  def &&(other: Condition): Condition =
+    Condition.Expression(s"($expression) && (${other.expression})")
 
   /** Returns the disjunction of this condition and `other`. */
-  def ||(other: Condition): Condition
+  def ||(other: Condition): Condition =
+    Condition.Expression(s"($expression) || (${other.expression})")
 
   /** Returns the text rendered under `if`. */
   def asString: String
@@ -496,55 +501,16 @@ object Condition {
   /** A GitHub expression, rendered wrapped as `\${{ expression }}`. */
   case class Expression(expression: String) extends Condition {
 
-    /**
-     * Returns an expression that joins the two with `&&`, each side in
-     * parentheses. Throws a `java.lang.IllegalArgumentException` with the
-     * message "Not supported currently" when `other` is a `Function`.
-     */
-    def &&(other: Condition): Condition =
-      other match {
-        case Expression(otherExpression: String) =>
-          Expression(s"($expression) && ($otherExpression)")
-        case Function(_: String) =>
-          throw new IllegalArgumentException("Not supported currently")
-      }
-
-    /**
-     * Returns an expression that joins the two with `||`, each side in
-     * parentheses. Throws a `java.lang.IllegalArgumentException` with the
-     * message "Not supported currently" when `other` is a `Function`.
-     */
-    def ||(other: Condition): Condition =
-      other match {
-        case Expression(otherExpression: String) =>
-          Expression(s"($expression) || ($otherExpression)")
-        case Function(_: String) =>
-          throw new IllegalArgumentException("Not supported currently")
-      }
-
     /** Returns the expression wrapped as `\${{ expression }}`. */
     def asString: String = s"$${{ $expression }}"
   }
 
   /**
    * A status check function such as `failure()`, rendered as is without the
-   * `\${{ }}` wrapper.
+   * `\${{ }}` wrapper. Combined with another condition, it becomes part of an
+   * expression, where status check functions are allowed too.
    */
   case class Function(expression: String) extends Condition {
-
-    /**
-     * Throws a `java.lang.IllegalArgumentException` with the message "Not
-     * supported currently".
-     */
-    def &&(other: Condition): Condition =
-      throw new IllegalArgumentException("Not supported currently")
-
-    /**
-     * Throws a `java.lang.IllegalArgumentException` with the message "Not
-     * supported currently".
-     */
-    def ||(other: Condition): Condition =
-      throw new IllegalArgumentException("Not supported currently")
 
     /** Returns the function text unchanged. */
     def asString: String = expression
