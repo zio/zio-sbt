@@ -1121,7 +1121,8 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * `schedule` event carries no repository.
    */
   private[sbt] def inUpstream(upstream: Option[String], condition: Option[Condition]): Option[Condition] =
-    (upstream.map(repo => Condition.Expression(s"github.repository == '$repo'")) ++ condition).reduceOption(_ && _)
+    (upstream.map(repo => Condition.Expression(s"github.repository == '$repo'")).toList ++ condition.toList)
+      .reduceOption(_ && _)
 
   private val releaseCondition = Some(
     Condition.Expression("github.event_name == 'release'") &&
