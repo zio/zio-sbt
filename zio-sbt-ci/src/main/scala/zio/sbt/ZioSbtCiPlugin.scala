@@ -381,6 +381,20 @@ object ZioSbtCiPlugin extends AutoPlugin {
       )
 
     /**
+     * The repository, as `owner/name`, that the jobs publishing releases and
+     * docs, updating the README, drafting releases and running Scala Steward
+     * belong to. They only run in it and are skipped in any other repository,
+     * such as a fork, which lacks the secrets they need. Default is the GitHub
+     * repository of `scmInfo`, or `None`, which runs them everywhere, without
+     * one.
+     */
+    val ciUpstreamRepository: SettingKey[Option[String]] =
+      settingKey[Option[String]](
+        "The `owner/name` repository the release, docs, README, release-drafter and Scala Steward jobs " +
+          "run in; they are skipped in forks. Default is the GitHub repository of `scmInfo`"
+      )
+
+    /**
      * When true, `ciGenerateGithubWorkflow` writes `scala-steward.yml`, which
      * runs scala-steward-org/scala-steward-action on a schedule with the
      * `SCALA_STEWARD_GITHUB_APP_ID`, `SCALA_STEWARD_GITHUB_APP_INSTALLATION_ID`
@@ -993,6 +1007,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
     val checkout              = Checkout.value
     val javaVersion           = ciDefaultJavaVersion.value
     val updateReadmeCondition = autoImport.ciUpdateReadmeCondition.value
+    val upstream              = ciUpstreamRepository.value
     val generateReadme        = GenerateReadme.value
 
     Seq(
@@ -1006,9 +1021,12 @@ object ZioSbtCiPlugin extends AutoPlugin {
         // here for the checkout step - the job never pushes with GITHUB_TOKEN, the actual
         // commit/PR push uses the separate GitHub App token from `Generate Token` below.
         permissions = Map("contents" -> "read", "pull-requests" -> "write"),
-        condition = updateReadmeCondition orElse Some(
-          Condition.Expression("github.event_name == 'release'") &&
-            Condition.Expression("github.event.action == 'published'")
+        condition = inUpstream(
+          upstream,
+          updateReadmeCondition orElse Some(
+            Condition.Expression("github.event_name == 'release'") &&
+              Condition.Expression("github.event.action == 'published'")
+          )
         ),
         steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
           Seq(
@@ -1089,6 +1107,23 @@ object ZioSbtCiPlugin extends AutoPlugin {
     )
   }
 
+  /** The `owner/name` of a GitHub `scmInfo`, if it has one. */
+  private[sbt] def githubRepository(scm: Option[ScmInfo]): Option[String] =
+    scm
+      .map(_.browseUrl)
+      .filter(_.getHost == "github.com")
+      .map(_.getPath.stripPrefix("/").stripSuffix("/").stripSuffix(".git"))
+      .filter(_.count(_ == '/') == 1)
+
+  /**
+   * `condition`, restricted to the `upstream` repository. `github.repository`
+   * is checked rather than `github.event.repository.fork` because the
+   * `schedule` event carries no repository.
+   */
+  private[sbt] def inUpstream(upstream: Option[String], condition: Option[Condition]): Option[Condition] =
+    (upstream.map(repo => Condition.Expression(s"github.repository == '$repo'")).toList ++ condition.toList)
+      .reduceOption(_ && _)
+
   private val releaseCondition = Some(
     Condition.Expression("github.event_name == 'release'") &&
       Condition.Expression("github.event.action == 'published'") || Condition.Expression(
@@ -1165,6 +1200,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
     val release          = Release.value
     val jobs             = ciReleaseApprovalJobs.value
     val publishSnapshots = ciPublishSnapshots.value
+    val upstream         = ciUpstreamRepository.value
 
     Seq(
       Job(
@@ -1172,8 +1208,10 @@ object ZioSbtCiPlugin extends AutoPlugin {
         name = "Release",
         need = jobs,
         // Skipped on a docs-only run: the version is already on Maven Central.
-        condition = (if (publishSnapshots) releaseOrSnapshotCondition else releaseCondition)
-          .map(_ && docsOnlyNotRequested),
+        condition = inUpstream(
+          upstream,
+          (if (publishSnapshots) releaseOrSnapshotCondition else releaseCondition).map(_ && docsOnlyNotRequested)
+        ),
         steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
           Seq(
             checkout,
@@ -1203,6 +1241,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
     val javaVersion          = ciDefaultJavaVersion.value
     val publishToNpmRegistry = PublishToNpmRegistry.value
     val docsVersioning       = ciDocsVersioningScheme.value
+    val upstream             = ciUpstreamRepository.value
 
     Seq(
       Job(
@@ -1214,9 +1253,12 @@ object ZioSbtCiPlugin extends AutoPlugin {
         // condition decide instead: run after a successful release, or on a docs-only run. A
         // release that failed still keeps the docs back, and `releaseCondition` still keeps them
         // off snapshot pushes.
-        condition = releaseCondition.map(
-          Condition.Expression("!cancelled()") && _ &&
-            (Condition.Expression("needs.release.result == 'success'") || docsOnlyRequested)
+        condition = inUpstream(
+          upstream,
+          releaseCondition.map(
+            Condition.Expression("!cancelled()") && _ &&
+              (Condition.Expression("needs.release.result == 'success'") || docsOnlyRequested)
+          )
         ),
         steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
           Seq(
@@ -1239,9 +1281,12 @@ object ZioSbtCiPlugin extends AutoPlugin {
         // The implicit `success()` checks every job upstream, not only `release-docs`, so on a
         // docs-only run the skipped `release` would skip this job too. Ask for the docs result
         // directly.
-        condition = releaseCondition.map(
-          Condition.Expression("!cancelled()") && _ &&
-            Condition.Expression("needs.release-docs.result == 'success'")
+        condition = inUpstream(
+          upstream,
+          releaseCondition.map(
+            Condition.Expression("!cancelled()") && _ &&
+              Condition.Expression("needs.release-docs.result == 'success'")
+          )
         ),
         steps = Seq(
           checkout,
@@ -2369,6 +2414,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
           // in its Actions run history.
           id = "update_release_draft",
           name = "update_release_draft",
+          condition = inUpstream(ciUpstreamRepository.value, None),
           steps = Seq(
             Step.SingleStep(
               name = "Update Release Draft",
@@ -2441,6 +2487,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
     val timeout  = ciScalaStewardTimeoutMinutes.value
     val perms    = ciScalaStewardPermissions.value
     val env      = ciScalaStewardWorkflowEnv.value
+    val upstream = ciUpstreamRepository.value
 
     Workflow(
       name = "Scala Steward",
@@ -2450,6 +2497,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
         Job(
           id = "scala-steward",
           name = "Scala Steward",
+          condition = inUpstream(upstream, None),
           jobTimeout = Some(timeout),
           steps = Seq(
             Step.SingleStep(
@@ -2616,6 +2664,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
       ciReleaseDrafterExcludeLabels    := Seq("skip-changelog"),
       ciReleaseDrafterBranch           := None,
       ciEnableScalaSteward             := true,
+      ciUpstreamRepository             := githubRepository(Keys.scmInfo.value),
       ciScalaStewardSchedule           := "0 0 * * *",
       ciScalaStewardTimeoutMinutes     := 45,
       ciScalaStewardPermissions        := Map("contents" -> "read"),
