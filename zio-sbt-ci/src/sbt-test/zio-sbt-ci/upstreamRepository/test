@@ -1,0 +1,5 @@
+# Generate the workflows with a GitHub scmInfo, which sets ciUpstreamRepository.
+> ciGenerateGithubWorkflow
+
+# Compare the generated workflows against the recorded golden copies.
+> checkWorkflows
