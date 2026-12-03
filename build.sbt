@@ -252,7 +252,9 @@ lazy val `zio-sbt-source` =
         if (scalaBinaryVersion.value == "2.13") Seq("org.scala-lang" % "scala-reflect" % scalaVersion.value)
         else Seq()
       },
-      testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
+      testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework"),
+      // mdoc 2.9.2 pins undertow-core 2.2.30.Final; use 2.2.39.Final for this project only
+      dependencyOverrides += "io.undertow" % "undertow-core" % "2.2.39.Final"
     )
 
 lazy val docs = project
