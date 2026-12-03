@@ -1,0 +1,5 @@
+# Generate the workflows with the website steps in a job of their own.
+> ciGenerateGithubWorkflow
+
+# Compare them against the recorded golden copies.
+> checkWorkflows
