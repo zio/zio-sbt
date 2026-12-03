@@ -41,7 +41,10 @@ lazy val scala3JavaPlatformSettings = Seq(
 )
 
 lazy val scriptedTestSettings = Seq(
-  scriptedLaunchOpts := {
+  // Run several scripted fixtures of a module at the same time. The 38 `zio-sbt-ci` fixtures used to run one
+  // after another and took ~12 of the ~13 minutes of each CI `Test` job.
+  scriptedParallelInstances := 3,
+  scriptedLaunchOpts        := {
     scriptedLaunchOpts.value ++
       Seq("-Xmx1024M", "-Dplugin.version=" + version.value)
   },
