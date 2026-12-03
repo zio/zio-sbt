@@ -213,6 +213,12 @@ lazy val `zio-sbt-ci` =
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
       scriptedTestSettings,
+      // The 39 fixtures used to run one after another and took ~12 of the ~13 minutes of each CI `Test` job.
+      // `scriptedParallelInstances` only applies in batch mode, and a batch is one test *group* (a directory
+      // under src/sbt-test), so the fixtures are split into the groups zio-sbt-ci, zio-sbt-ci-2, -3 and -4
+      // (keep them about the same size) and the four groups run side by side.
+      scriptedBatchExecution    := true,
+      scriptedParallelInstances := 4,
       // The `bothPlugins` fixture puts zio-sbt-website on the same build classpath, which is the
       // configuration that used to fail to load because both plugins declared `ciWorkflowName`.
       scriptedDependencies := {
