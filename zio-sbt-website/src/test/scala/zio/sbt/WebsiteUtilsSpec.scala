@@ -16,11 +16,63 @@
 
 package zio.sbt
 
+import java.io.File
+import java.nio.file.Files
+
+import scala.sys.process.Process
+
+import zio._
 import zio.test._
 
 object WebsiteUtilsSpec extends ZIOSpecDefault {
 
-  def spec: Spec[Any, Nothing] =
+  def spec: Spec[Any, Any] =
+    suite("WebsiteUtils")(npmPublishTagSuite, releaseVersionSuite)
+
+  // A fresh git repository with one commit and these annotated tags, created in this order.
+  private def repoWithTags(tags: String*): Task[File] =
+    ZIO.attemptBlocking {
+      val dir                      = Files.createTempDirectory("release-version").toFile
+      def git(args: String*): Unit = {
+        val config = Seq("-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "tag.gpgSign=false")
+        Process(Seq("git") ++ config ++ args, dir).!!
+        ()
+      }
+      git("init", "-q")
+      git("commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", "initial")
+      tags.foreach(tag => git("tag", "-a", tag, "-m", tag))
+      dir
+    }
+
+  private def latest(tags: String*): Task[Option[String]] =
+    repoWithTags(tags: _*).map(WebsiteUtils.releaseVersionIn(_, _ => ()))
+
+  private val releaseVersionSuite =
+    suite("WebsiteUtils.releaseVersion")(
+      test("compares annotated tags as version numbers, not letter by letter") {
+        for (v <- latest("v7.59.9.2", "v7.59.11.1", "v7.59.15.0"))
+          yield assertTrue(v.contains("7.59.15.0"))
+      },
+      test("orders milestones and release candidates before their release") {
+        for {
+          prerelease <- latest("v1.0.0-RC9", "v1.0.0-M3", "v1.0.0-RC27")
+          release    <- latest("v1.0.0-RC9", "v1.0.0-RC27", "v1.0.0")
+        } yield assertTrue(prerelease.contains("1.0.0-RC27"), release.contains("1.0.0"))
+      },
+      test("a tag made later for an older line is not the latest") {
+        for (v <- latest("v1.0.0", "v1.0.1", "v0.9.5"))
+          yield assertTrue(v.contains("1.0.1"))
+      },
+      test("ignores tags that do not start with v") {
+        for (v <- latest("v1.2.0", "website-2.0.0"))
+          yield assertTrue(v.contains("1.2.0"))
+      },
+      test("is empty without a v tag") {
+        for (v <- latest()) yield assertTrue(v.isEmpty)
+      }
+    )
+
+  private val npmPublishTagSuite =
     suite("WebsiteUtils.npmPublishTag")(
       test("prerelease with a stable latest is sidelined under its own tag") {
         assertTrue(WebsiteUtils.npmPublishTag("1.0.0-RC49", Some("1.2.3")).contains("rc"))

@@ -304,15 +304,34 @@ object WebsiteUtils {
   }
 
   /**
+   * The git command that lists the tags with the latest release last. Tags are
+   * compared as version numbers, so `v7.59.15.1` comes after `v7.59.9.2`, and a
+   * pre-release (`-M`, then `-RC`) comes before its release, so `v1.0.0` comes
+   * after `v1.0.0-RC27`. A tag made later for an older line (`v0.9.5` after
+   * `v1.0.1`) does not count as the latest.
+   *
+   * Sorting by `committerdate` does not work for annotated tags: git has no
+   * committer date for them and falls back to the tag name, compared letter by
+   * letter, which put `v7.59.9.2` after `v7.59.15.1` (zio-aws). zio-sbt-ci's
+   * docs notify step uses the same command.
+   */
+  private[sbt] val releaseTagsCommand: Seq[String] =
+    Seq("git", "-c", "versionsort.suffix=-M", "-c", "versionsort.suffix=-RC", "tag", "--sort=v:refname")
+
+  /**
    * Returns the latest release version from git: the last tag, in the order of
-   * `git tag --sort=committerdate`, that starts with `v`, without that `v`.
-   * Returns `None` when there is no such tag. When the git command fails, for
-   * example when the directory is not a git repository, it passes a message to
-   * `logger` and returns `None`.
+   * `releaseTagsCommand`, that starts with `v`, without that `v`. Returns
+   * `None` when there is no such tag. When the git command fails, for example
+   * when the directory is not a git repository, it passes a message to `logger`
+   * and returns `None`.
    */
   def releaseVersion(logger: String => Unit): Option[String] =
+    releaseVersionIn(new File("."), logger)
+
+  /** `releaseVersion` for the git repository in `dir`. */
+  private[sbt] def releaseVersionIn(dir: File, logger: String => Unit): Option[String] =
     try
-      "git tag --sort=committerdate".!!.split("\n")
+      Process(releaseTagsCommand, dir).!!.split("\n")
         .filter(_.startsWith("v"))
         .lastOption
         .map(_.tail) // without the leading v char
