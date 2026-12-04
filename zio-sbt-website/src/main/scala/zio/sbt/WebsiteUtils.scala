@@ -320,7 +320,7 @@ object WebsiteUtils {
 
   /**
    * Returns the latest release version from git: the last tag, in the order of
-   * [[releaseTagsCommand]], that starts with `v`, without that `v`. Returns
+   * `releaseTagsCommand`, that starts with `v`, without that `v`. Returns
    * `None` when there is no such tag. When the git command fails, for example
    * when the directory is not a git repository, it passes a message to `logger`
    * and returns `None`.
@@ -328,7 +328,7 @@ object WebsiteUtils {
   def releaseVersion(logger: String => Unit): Option[String] =
     releaseVersionIn(new File("."), logger)
 
-  /** [[releaseVersion]] for the git repository in `dir`. */
+  /** `releaseVersion` for the git repository in `dir`. */
   private[sbt] def releaseVersionIn(dir: File, logger: String => Unit): Option[String] =
     try
       Process(releaseTagsCommand, dir).!!.split("\n")
