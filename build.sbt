@@ -68,6 +68,8 @@ inThisBuild(
     ciEnableDeployPreview := true,
     // Compiles the Scaladoc examples of every module (zio-sbt-scaladoc, loaded from project/build.sbt).
     ciCheckScaladocExamples := true,
+    // Run the website steps in a `build-website` job beside `build` instead of after the compile steps.
+    ciSeparateWebsiteBuildJob := true,
     // Dependabot and Renovate PRs here already have hand-written regenerate workflows
     // (dependabot-/renovate-regenerate-workflows.yml) that first sync V.scala, the source of the
     // action pins; the generic generated one would just fight them by regenerating from a stale V.scala.

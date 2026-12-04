@@ -54,6 +54,25 @@ jobs:
       run: sbt --no-colors "zio-sbt-ecosystem/scripted zio-sbt-ecosystem/verifySettings-sbt2" "zio-sbt-website/scripted zio-sbt-website/installWebsite-sbt2 zio-sbt-website/docsFromThinClient-sbt2" "zio-sbt-ci/scripted zio-sbt-ci/defaults-sbt2" "zio-sbt-scaladoc/scripted zio-sbt-scaladoc/jvm-sbt2 zio-sbt-scaladoc/crossPlatform-sbt2"
     - name: Check Scaladoc examples
       run: sbt --no-colors +scaladocCheck
+  build-website:
+    name: Build Website
+    runs-on: ubuntu-latest
+    continue-on-error: false
+    steps:
+    - name: Git Checkout
+      uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: '0'
+    - name: Setup Scala
+      uses: actions/setup-java@v6.3.0
+      with:
+        distribution: corretto
+        java-version: '17'
+        check-latest: true
+    - name: Setup SBT
+      uses: sbt/setup-sbt@v1.5.7
+    - name: Cache Dependencies
+      uses: coursier/cache-action@v9.0.1
     - name: Check website build process
       run: sbt --no-colors docs/clean; sbt --no-colors docs/buildWebsite
     - name: Check docs build on a fresh ZIO website
@@ -214,6 +233,7 @@ jobs:
     - lint
     - test
     - build
+    - build-website
     if: always()
     steps:
     - name: Report Failed CI

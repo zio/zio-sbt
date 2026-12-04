@@ -279,6 +279,23 @@ object ZioSbtCiPlugin extends AutoPlugin {
       )
 
     /**
+     * When true, the website steps leave the `build` job and run in their own
+     * `build-website` job beside it: the `ciCheckWebsiteBuildProcess` steps
+     * and, when `ciEnableDeployPreview` is true, the
+     * `NetlifyPreviewBuildSteps`. The `build` job keeps the compile, artifact
+     * and Scaladoc steps. Both jobs run at the same time, so the pull request
+     * waits for the slower one instead of for the sum of the two, and the `ci`
+     * job waits for both. Default is false, which keeps today's single `build`
+     * job.
+     */
+    val ciSeparateWebsiteBuildJob: SettingKey[Boolean] =
+      settingKey[Boolean](
+        "When true, the website build steps run in their own `build-website` job beside the `build` job " +
+          "instead of after the compile, artifact and Scaladoc steps in it, and the `ci` job waits for both. " +
+          "Default is false"
+      )
+
+    /**
      * When true, the `build` job gets the `CheckScaladocExamples` step, which
      * runs `sbt --no-colors +scaladocCheck` and needs the zio-sbt-scaladoc
      * plugin in the build. Default is false.
@@ -711,7 +728,9 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * Scaladoc check when `ciCheckScaladocExamples` is true,
    * `ciCheckWebsiteBuildProcess`, and the `NetlifyPreviewBuildSteps` when
    * `ciEnableDeployPreview` is true. A swap-space step comes first when
-   * `ciSwapSizeGB` is above 0.
+   * `ciSwapSizeGB` is above 0. When `ciSeparateWebsiteBuildJob` is true, the
+   * website and preview steps run in a second job, `build-website`, with the
+   * same setup steps.
    */
   lazy val buildJobs: Def.Initialize[Seq[Job]] = Def.setting {
     val swapSizeGB                = ciSwapSizeGB.value
@@ -725,23 +744,23 @@ object ZioSbtCiPlugin extends AutoPlugin {
       if (ciCheckScaladocExamples.value) Seq(CheckScaladocExamples) else Seq.empty
     val netlifyPreviewBuildSteps =
       if (ciEnableDeployPreview.value) NetlifyPreviewBuildSteps.value else Seq.empty
+    val websiteSteps    = checkWebsiteBuildProcess ++ netlifyPreviewBuildSteps
+    val separateWebsite = ciSeparateWebsiteBuildJob.value && websiteSteps.nonEmpty
 
-    Seq(
+    def buildJob(id: String, name: String, steps: Seq[Step]): Job =
       Job(
-        id = "build",
-        name = "Build",
-        steps = {
-          (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
-            Seq(
-              checkout,
-              SetupJava(javaVersion),
-              SetupSBT,
-              CacheDependencies
-            ) ++ checkAllCodeCompiles ++ checkArtifactBuildProcess ++ checkScaladocExamples ++
-            checkWebsiteBuildProcess ++ netlifyPreviewBuildSteps
-        }
+        id = id,
+        name = name,
+        steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
+          Seq(checkout, SetupJava(javaVersion), SetupSBT, CacheDependencies) ++ steps
       )
-    )
+
+    val mainSteps = checkAllCodeCompiles ++ checkArtifactBuildProcess ++ checkScaladocExamples
+
+    if (separateWebsite)
+      Seq(buildJob("build", "Build", mainSteps), buildJob("build-website", "Build Website", websiteSteps))
+    else
+      Seq(buildJob("build", "Build", mainSteps ++ websiteSteps))
   }
 
   /**
@@ -2650,6 +2669,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
         ),
       ciCheckWebsiteBuildProcess := CheckWebsiteBuildProcess.value,
       ciCheckScaladocExamples    := false,
+      ciSeparateWebsiteBuildJob  := false,
       ciEnableDeployPreview      := false,
       ciDeployPreviewMode        := DeployPreviewMode.Automatic,
       ciEnableReleaseDrafter     := true,
