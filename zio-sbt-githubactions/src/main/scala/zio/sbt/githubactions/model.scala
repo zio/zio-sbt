@@ -229,16 +229,17 @@ object Trigger {
   }
 
   /**
-   * The `pull_request` event. Branches are rendered under `branches` and
-   * ignored branches under `branches-ignore`; a key is left out when its list
-   * is empty.
+   * The `pull_request` event. Renders `types`, `branches` and
+   * `branches-ignore`; a key is left out when its list is empty.
    */
   case class PullRequest private (
+    types: Chunk[String],
     branches: Chunk[Branch],
     ignoredBranches: Chunk[Branch]
   ) extends Trigger {
     override def toKeyValuePair: (String, Json) = {
       val fields = Chunk(
+        ("types", types.toJsonAST.getOrElse(Json.Null)),
         ("branches", branches.toJsonAST.getOrElse(Json.Null)),
         ("branches-ignore", ignoredBranches.toJsonAST.getOrElse(Json.Null))
       ).filter { case (_, data) =>
@@ -255,13 +256,16 @@ object Trigger {
   object PullRequest {
 
     /**
-     * Creates the trigger with the given branch filters, both empty by default.
+     * Creates the trigger with the given activity types and branch filters, all
+     * empty by default.
      */
     def apply(
+      types: Seq[String] = Seq.empty,
       branches: Seq[Branch] = Seq.empty,
       ignoredBranches: Seq[Branch] = Seq.empty
     ): PullRequest =
       PullRequest(
+        Chunk.fromIterable(types),
         Chunk.fromIterable(branches),
         Chunk.fromIterable(ignoredBranches)
       )

@@ -1640,7 +1640,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
   }
 
   private val dependencyBotPRTriggers: Seq[Trigger] = Seq(
-    Trigger.PullRequestTarget(types = Seq("opened", "reopened", "synchronize", "ready_for_review")),
+    Trigger.PullRequest(types = Seq("opened", "reopened", "synchronize", "ready_for_review")),
     Trigger.WorkflowDispatch()
   )
 
@@ -1706,7 +1706,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
           steps = Seq(
             Step.SingleStep(
               name = "Approve PR",
-              condition = Some(Condition.Expression("github.event_name == 'pull_request_target'")),
+              condition = Some(Condition.Expression("github.event_name == 'pull_request'")),
               run = Some("gh pr review --approve ${{ github.event.number }}"),
               env = botTokenEnv
             ),
@@ -1765,7 +1765,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
             ),
             Step.SingleStep(
               name = "Merge bot PR once CI passes",
-              condition = Some(Condition.Expression("github.event_name == 'pull_request_target'")),
+              condition = Some(Condition.Expression("github.event_name == 'pull_request'")),
               run = Some(mergeWhenCiPassesScript(Seq("auto-merge", "auto-approve-bot-prs"))),
               env = mergeTokenEnv ++ Map(
                 "PR"   -> "${{ github.event.number }}",
