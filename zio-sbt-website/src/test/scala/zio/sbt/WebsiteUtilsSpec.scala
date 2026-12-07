@@ -89,6 +89,14 @@ object WebsiteUtilsSpec extends ZIOSpecDefault {
           WebsiteUtils.npmPublishTag("1.0.0--SNAPSHOT", None).contains("snapshot")
         )
       },
+      test("hash version goes under the hash tag, whatever its first character") {
+        assertTrue(
+          WebsiteUtils.npmPublishTag("2026.11.26-547145c552c1", Some("3.0.11")).contains("hash"),
+          WebsiteUtils.npmPublishTag("2026.12.7-a4283cc69284", Some("3.0.11")).contains("hash"),
+          WebsiteUtils.npmPublishTag("2026.12.07-a4283cc69284", None).contains("hash"),
+          WebsiteUtils.npmPublishTag("2026.12.4-75670e3dba24", Some("2025.2.9-b3c92258585e")).contains("hash")
+        )
+      },
       test("stable version needs no tag") {
         assertTrue(
           WebsiteUtils.npmPublishTag("1.0.0", Some("0.9.0")).isEmpty,
