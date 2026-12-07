@@ -37,7 +37,9 @@ object WebsiteUtils {
    * The dist-tag `npm publish` must be given for `version`, if any.
    *
    * A version that ends with `-SNAPSHOT` or contains `--SNAPSHOT` gets the
-   * `snapshot` tag. For another version that matches
+   * `snapshot` tag. A hash version, a date and a short git hash such as
+   * `2026.11.26-547145c552c1` (what `HashVersioning` publishes), gets the
+   * `hash` tag, like `publishHashverToNpm`. For another version that matches
    * `major.minor.patch-<letters>...`, npm refuses to publish without an
    * explicit `--tag`: the lower-cased letters (for example `rc`) are the tag
    * when `currentLatest` is a version without a `-` (a stable release), and
@@ -46,11 +48,16 @@ object WebsiteUtils {
    * and gets `None`.
    */
   def npmPublishTag(version: String, currentLatest: Option[String]): Option[String] = {
-    val prereleasePattern = """^\d+\.\d+\.\d+-([a-zA-Z]+).*""".r
+    val hashVersionPattern = """^\d{4}\.\d{1,2}\.\d{1,2}-[0-9a-f]{12,}$""".r
+    val prereleasePattern  = """^\d+\.\d+\.\d+-([a-zA-Z]+).*""".r
     version match {
       // A snapshot must never take over `latest`; it goes under the `snapshot` tag, like `publishSnapshotToNpm`.
       case v if v.endsWith("-SNAPSHOT") || v.contains("--SNAPSHOT") => Some("snapshot")
-      case prereleasePattern(tag)                                   =>
+      // npm also refuses a hash version without `--tag`. Matching it on the
+      // letters of the hash gave a tag such as `a` when the hash began with a
+      // letter, and no tag at all, so a failed publish, when it began with a digit.
+      case hashVersionPattern()   => Some("hash")
+      case prereleasePattern(tag) =>
         val latestIsStable = currentLatest.exists(!_.contains("-"))
         Some(if (latestIsStable) tag.toLowerCase else "latest")
       case _ => None
