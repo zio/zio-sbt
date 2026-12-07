@@ -1371,21 +1371,21 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * version zio/zio's `update-docs` job installs with `yarn add`.
    *
    * With semantic versioning that is the version `publishToNpm` just published:
-   * the release's tag, or on a manual docs-only run the latest `v` tag, the
-   * same rule zio-sbt-website's `releaseVersion` uses. It is not read back with
-   * `npm view <package> version`: right after a publish the registry can take
-   * over a minute to list the new version, so that returned the previous one
-   * and zio/zio opened no update (zio-schema v1.9.2, zio-logging v2.5.4). The
-   * step then waits until npm serves that exact version, since `yarn add` fails
-   * on one npm does not list yet, and fails after five minutes rather than
-   * notify for a version that never arrived.
+   * the release's tag, or on a manual docs-only run the latest `v` tag by
+   * version number, the same rule zio-sbt-website's `releaseVersion` uses. It
+   * is not read back with `npm view <package> version`: right after a publish
+   * the registry can take over a minute to list the new version, so that
+   * returned the previous one and zio/zio opened no update (zio-schema v1.9.2,
+   * zio-logging v2.5.4). The step then waits until npm serves that exact
+   * version, since `yarn add` fails on one npm does not list yet, and fails
+   * after five minutes rather than notify for a version that never arrived.
    *
    * Hash versioning publishes under the `hash` dist-tag, not `latest`, so it
    * keeps reading the `latest` version as before.
    */
   private[sbt] def notifyPackageVersion(docsVersioning: DocsVersioning): String =
     if (docsVersioning == DocsVersioning.SemanticVersioning)
-      """|TAG="${RELEASE_TAG:-$(git tag --sort=committerdate | grep '^v' | tail -1 || true)}"
+      """|TAG="${RELEASE_TAG:-$(git -c versionsort.suffix=-M -c versionsort.suffix=-RC tag --sort=v:refname | grep '^v' | tail -1 || true)}"
          |if [ -z "$TAG" ]; then
          |  echo "::error::No release tag to take the docs package version from"
          |  exit 1
