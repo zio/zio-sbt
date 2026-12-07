@@ -262,7 +262,7 @@ lazy val `zio-sbt-source` =
       },
       testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework"),
       // mdoc 2.9.2 pins undertow-core 2.2.30.Final; use 2.2.39.Final for this project only
-      dependencyOverrides += "io.undertow" % "undertow-core" % "2.2.39.Final"
+      dependencyOverrides += "io.undertow" % "undertow-core" % "2.2.41.Final"
     )
 
 lazy val docs = project
