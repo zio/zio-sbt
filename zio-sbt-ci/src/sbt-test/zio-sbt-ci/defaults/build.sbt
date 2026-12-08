@@ -20,5 +20,10 @@ lazy val root = (project in file("."))
       "auto-merge.yml",
       "release-drafter.yml",
       "scala-steward.yml"
-    )
+    ),
+    TaskKey[Unit]("checkNoReadmeStep") := {
+      val ci = IO.read(baseDirectory.value / ".github" / "workflows" / "ci.yml")
+      assert(!ci.contains("Check README generation"), "ci.yml checks README generation without an update-readme job")
+      assert(ci.contains("Check docs build on a fresh ZIO website"), "ci.yml lost the website checks")
+    }
   )

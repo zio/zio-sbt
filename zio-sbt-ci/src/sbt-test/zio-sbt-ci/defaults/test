@@ -3,3 +3,9 @@
 
 # Compare them against the recorded golden copies.
 > checkWorkflows
+
+# A README maintained by hand (no update-readme job) gets no README generation check, but keeps
+# the website checks.
+> set ThisBuild / ciUpdateReadmeJobs := Seq.empty
+> ciGenerateGithubWorkflow
+> checkNoReadmeStep
