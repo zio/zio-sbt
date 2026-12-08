@@ -47,6 +47,52 @@ object WebsiteUtilsSpec extends ZIOSpecDefault {
   private def latest(tags: String*): Task[Option[String]] =
     repoWithTags(tags: _*).map(WebsiteUtils.releaseVersionIn(_, _ => ()))
 
+  private def git(dir: File, args: String*): Unit = {
+    val config = Seq("-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "tag.gpgSign=false")
+    Process(Seq("git") ++ config ++ args, dir).!!
+    ()
+  }
+
+  private def commit(dir: File, message: String): Unit =
+    git(dir, "commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", message)
+
+  // Two release lines, as in zio-telemetry: `v4.0.0-RC14` on a branch for the next major
+  // version, then `v3.1.22` on `main`, where HEAD is.
+  private val twoLines: Task[File] =
+    ZIO.attemptBlocking {
+      val dir = Files.createTempDirectory("release-version-lines").toFile
+      git(dir, "init", "-q", "-b", "main")
+      commit(dir, "3.1.21")
+      git(dir, "tag", "-a", "v3.1.21", "-m", "v3.1.21")
+      git(dir, "checkout", "-q", "-b", "series/4.x")
+      commit(dir, "4.0.0-RC14")
+      git(dir, "tag", "-a", "v4.0.0-RC14", "-m", "v4.0.0-RC14")
+      git(dir, "checkout", "-q", "main")
+      commit(dir, "3.1.22")
+      git(dir, "tag", "-a", "v3.1.22", "-m", "v3.1.22")
+      dir
+    }
+
+  // A clone of `origin` with only its last commit, followed by `git fetch --tags`, as a CI
+  // checkout with the default depth of 1 that fetches the tags afterwards.
+  private def shallowCloneWithTags(origin: File): Task[File] =
+    ZIO.attemptBlocking {
+      val dir = Files.createTempDirectory("release-version-shallow").toFile
+      // `--depth` needs a `file://` URL: git ignores it for a plain local path.
+      git(
+        dir.getParentFile,
+        "clone",
+        "-q",
+        "--depth",
+        "1",
+        "--no-tags",
+        s"file://${origin.getAbsolutePath}",
+        dir.getName
+      )
+      git(dir, "fetch", "-q", "--force", "--tags", "origin")
+      dir
+    }
+
   private val releaseVersionSuite =
     suite("WebsiteUtils.releaseVersion")(
       test("compares annotated tags as version numbers, not letter by letter") {
@@ -69,6 +115,28 @@ object WebsiteUtilsSpec extends ZIOSpecDefault {
       },
       test("is empty without a v tag") {
         for (v <- latest()) yield assertTrue(v.isEmpty)
+      },
+      test("skips a higher tag that is not reachable from HEAD") {
+        for {
+          dir    <- twoLines
+          onMain <- ZIO.attemptBlocking(WebsiteUtils.releaseVersionIn(dir, _ => ()))
+          _      <- ZIO.attemptBlocking(git(dir, "checkout", "-q", "series/4.x"))
+          on4x   <- ZIO.attemptBlocking(WebsiteUtils.releaseVersionIn(dir, _ => ()))
+        } yield assertTrue(onMain.contains("3.1.22"), on4x.contains("4.0.0-RC14"))
+      },
+      test("counts every tag in a shallow clone, whose history cannot tell which are reachable") {
+        for {
+          origin <- ZIO.attemptBlocking {
+                      val dir = Files.createTempDirectory("release-version-origin").toFile
+                      git(dir, "init", "-q", "-b", "develop")
+                      commit(dir, "3.0.11")
+                      git(dir, "tag", "-a", "v3.0.11", "-m", "v3.0.11")
+                      commit(dir, "after 3.0.11")
+                      dir
+                    }
+          clone <- shallowCloneWithTags(origin)
+          v     <- ZIO.attemptBlocking(WebsiteUtils.releaseVersionIn(clone, _ => ()))
+        } yield assertTrue(v.contains("3.0.11"))
       }
     )
 

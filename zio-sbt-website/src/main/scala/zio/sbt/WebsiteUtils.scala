@@ -331,18 +331,27 @@ object WebsiteUtils {
    * `None` when there is no such tag. When the git command fails, for example
    * when the directory is not a git repository, it passes a message to `logger`
    * and returns `None`.
+   *
+   * Only tags reachable from `HEAD` count, so a branch is not given the release
+   * of another line: on zio-telemetry's `series/2.x`, `v4.0.0-RC14` of the 4.x
+   * line would otherwise beat `v3.1.22`. A shallow clone does not have the
+   * history to tell which tags are reachable, so there every tag counts, as a
+   * shallow checkout that fetches the tags afterwards expects (izumi-reflect's
+   * docs job does this).
    */
   def releaseVersion(logger: String => Unit): Option[String] =
     releaseVersionIn(new File("."), logger)
 
   /** `releaseVersion` for the git repository in `dir`. */
   private[sbt] def releaseVersionIn(dir: File, logger: String => Unit): Option[String] =
-    try
-      Process(releaseTagsCommand, dir).!!.split("\n")
+    try {
+      val shallow = Process(Seq("git", "rev-parse", "--is-shallow-repository"), dir).!!.trim == "true"
+      val command = if (shallow) releaseTagsCommand else releaseTagsCommand ++ Seq("--merged", "HEAD")
+      Process(command, dir).!!.split("\n")
         .filter(_.startsWith("v"))
         .lastOption
         .map(_.tail) // without the leading v char
-    catch {
+    } catch {
       case _: Exception =>
         logger(
           s"Could not determine release version from git tags, will return 'None' instead.  This is most likely a result of this project not having a git repo initialized.  See previous log messages for more detail."
