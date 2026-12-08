@@ -2882,16 +2882,34 @@ object ZioSbtCiPlugin extends AutoPlugin {
   )
 
   /**
-   * Two steps that check the website build: "Check website build process" runs
+   * The steps that check the website build: "Check website build process" runs
    * `sbt --no-colors docs/clean; sbt --no-colors docs/buildWebsite`, and "Check
    * docs build on a fresh ZIO website" runs
-   * `sbt --no-colors docs/checkDocsOnFreshWebsite`. Both start with the
-   * `ciBackgroundJobs` prefix.
+   * `sbt --no-colors docs/checkDocsOnFreshWebsite`. When `ciUpdateReadmeJobs`
+   * is not empty, a third step, "Check README generation", runs
+   * `sbt --no-colors docs/generateReadme`, the command the `update-readme` job
+   * runs on a release. All start with the `ciBackgroundJobs` prefix.
    */
   lazy val CheckWebsiteBuildProcess: Def.Initialize[Seq[Step.SingleStep]] =
     Def.setting {
       val backgroundJobs = ciBackgroundJobs.value
       val prefixJobs     = makePrefixJobs(backgroundJobs)
+      val updatesReadme  = ciUpdateReadmeJobs.value.nonEmpty
+
+      // The `update-readme` job only runs on a release, so a change that breaks
+      // `docs/generateReadme` used to surface there first: zio-telemetry's v3.1.22 release
+      // failed in it (zio/zio-telemetry#1308). Running the same command here catches it on the
+      // pull request. The README it writes stays in the runner. A build that maintains its
+      // README by hand sets `ciUpdateReadmeJobs` to empty and gets no check.
+      val checkReadme =
+        if (updatesReadme)
+          Seq(
+            Step.SingleStep(
+              name = "Check README generation",
+              run = Some(prefixJobs + SbtCommand + " docs/generateReadme")
+            )
+          )
+        else Seq.empty
 
       Seq(
         Step.SingleStep(
@@ -2907,7 +2925,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
           name = "Check docs build on a fresh ZIO website",
           run = Some(prefixJobs + SbtCommand + " docs/checkDocsOnFreshWebsite")
         )
-      )
+      ) ++ checkReadme
     }
 
   // Only meaningful on a pull_request run: a push or release has no base to diff against, and the
