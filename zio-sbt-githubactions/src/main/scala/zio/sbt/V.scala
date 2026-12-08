@@ -16,7 +16,7 @@ object V {
       "actions/checkout"                       -> "v7.0.1",
       "actions/setup-java"                     -> "v6.3.0",
       "coursier/cache-action"                  -> "v9.0.1",
-      "actions/setup-node"                     -> "v7.1.0",
+      "actions/setup-node"                     -> "v7.2.0",
       "sbt/setup-sbt"                          -> "v1.5.7",
       "actions/upload-artifact"                -> "v4",
       "actions/download-artifact"              -> "v8",
