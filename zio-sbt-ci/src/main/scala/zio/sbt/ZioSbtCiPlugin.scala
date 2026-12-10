@@ -16,6 +16,7 @@
 
 package zio.sbt
 import scala.sys.process.{Process, ProcessLogger}
+import scala.util.Try
 
 import sbt.{Def, io => _, _}
 
@@ -622,6 +623,26 @@ object ZioSbtCiPlugin extends AutoPlugin {
     val ciSwapSizeGB: SettingKey[Int] = settingKey[Int]("Swap size, default is 0")
 
     /**
+     * When true, the generated jobs get a "Prune Dependency Cache" step right
+     * after their "Cache Dependencies" step, which uses
+     * `ciPruneDependencyCacheAction`. Custom jobs get it by using
+     * `CacheDependencySteps` instead of `CacheDependencies`. It removes the
+     * coursier and Ivy cache directories that the job didn't read from, before
+     * coursier/cache-action saves the cache, so the cache doesn't keep every
+     * dependency version the build ever used. Default is true.
+     */
+    val ciPruneDependencyCache: SettingKey[Boolean] =
+      settingKey[Boolean]("Remove unused dependencies from the cache before it is saved, default is true")
+
+    /**
+     * The action used by the "Prune Dependency Cache" step. Defaults to the
+     * prune-dependency-cache action of the zio-sbt repository at the tag of
+     * this plugin's version (`main` for a snapshot).
+     */
+    val ciPruneDependencyCacheAction: SettingKey[String] =
+      settingKey[String]("The action used by the \"Prune Dependency Cache\" step")
+
+    /**
      * When true, the `release` job also runs on a push to the repository's
      * default branch, where `sbt ci-release` publishes a SNAPSHOT. When false,
      * it runs only on a published release or a manual dispatch. Default is
@@ -733,6 +754,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * same setup steps.
    */
   lazy val buildJobs: Def.Initialize[Seq[Job]] = Def.setting {
+    val cacheDependencies         = CacheDependencySteps.value
     val swapSizeGB                = ciSwapSizeGB.value
     val setSwapSpace              = SetSwapSpace.value
     val checkout                  = Checkout.value
@@ -752,7 +774,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
         id = id,
         name = name,
         steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
-          Seq(checkout, SetupJava(javaVersion), SetupSBT, CacheDependencies) ++ steps
+          Seq(checkout, SetupJava(javaVersion), SetupSBT, cacheDependencies) ++ steps
       )
 
     val mainSteps = checkAllCodeCompiles ++ checkArtifactBuildProcess ++ checkScaladocExamples
@@ -770,6 +792,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * first when `ciSwapSizeGB` is above 0.
    */
   lazy val lintJobs: Def.Initialize[Seq[Job]] = Def.setting {
+    val cacheDependencies   = CacheDependencySteps.value
     val checkout            = Checkout.value
     val swapSizeGB          = ciSwapSizeGB.value
     val setSwapSpace        = SetSwapSpace.value
@@ -782,7 +805,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
         id = "lint",
         name = "Lint",
         steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
-          Seq(checkout, SetupJava(javaVersion), SetupSBT, CacheDependencies) ++ checkGithubWorkflow ++ Seq(
+          Seq(checkout, SetupJava(javaVersion), SetupSBT, cacheDependencies) ++ checkGithubWorkflow ++ Seq(
             lint
           )
       )
@@ -800,6 +823,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * `ciMatrixMaxParallel`.
    */
   lazy val testJobs: Def.Initialize[Seq[Job]] = Def.setting {
+    val cacheDependencies  = CacheDependencySteps.value
     val groupSimilarTests  = ciGroupSimilarTests.value
     val scalaVersionMatrix = ciTargetScalaVersions.value
     val javaPlatforms      = autoImport.ciTargetJavaVersions.value
@@ -836,7 +860,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
             checkout,
             SetupJava("${{ matrix.java }}"),
             SetupSBT,
-            CacheDependencies
+            cacheDependencies
           ) ++ (if (javaPlatformMatrix.values.toSet.isEmpty) {
                   scalaVersionMatrix.values.toSeq.flatten.distinct.map { (scalaVersion: String) =>
                     Step.SingleStep(
@@ -916,7 +940,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
             checkout,
             SetupJava("${{ matrix.java }}"),
             SetupSBT,
-            CacheDependencies,
+            cacheDependencies,
             if (javaPlatformMatrix.values.toSet.isEmpty) {
               Step.SingleStep(
                 name = "Test",
@@ -955,7 +979,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
             checkout,
             SetupJava("${{ matrix.java }}"),
             SetupSBT,
-            CacheDependencies,
+            cacheDependencies,
             Step.SingleStep(
               name = "Test",
               run = Some(prefixJobs + SbtCommand + " +test")
@@ -1021,6 +1045,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * on a published release when that is `None`.
    */
   lazy val updateReadmeJobs: Def.Initialize[Seq[Job]] = Def.setting {
+    val cacheDependencies     = CacheDependencySteps.value
     val swapSizeGB            = ciSwapSizeGB.value
     val setSwapSpace          = SetSwapSpace.value
     val checkout              = Checkout.value
@@ -1052,7 +1077,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
             checkout,
             SetupJava(javaVersion),
             SetupSBT,
-            CacheDependencies,
+            cacheDependencies,
             generateReadme,
             // Deliberately no `git commit` step here. Release events check out the tag (detached
             // HEAD), and create-pull-request treats an already-committed HEAD as its working base,
@@ -1212,14 +1237,15 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * the `docs-only` input to `true`.
    */
   lazy val releaseJobs: Def.Initialize[Seq[Job]] = Def.setting {
-    val swapSizeGB       = ciSwapSizeGB.value
-    val setSwapSpace     = SetSwapSpace.value
-    val checkout         = Checkout.value
-    val javaVersion      = ciDefaultJavaVersion.value
-    val release          = Release.value
-    val jobs             = ciReleaseApprovalJobs.value
-    val publishSnapshots = ciPublishSnapshots.value
-    val upstream         = ciUpstreamRepository.value
+    val cacheDependencies = CacheDependencySteps.value
+    val swapSizeGB        = ciSwapSizeGB.value
+    val setSwapSpace      = SetSwapSpace.value
+    val checkout          = Checkout.value
+    val javaVersion       = ciDefaultJavaVersion.value
+    val release           = Release.value
+    val jobs              = ciReleaseApprovalJobs.value
+    val publishSnapshots  = ciPublishSnapshots.value
+    val upstream          = ciUpstreamRepository.value
 
     Seq(
       Job(
@@ -1236,7 +1262,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
             checkout,
             SetupJava(javaVersion),
             SetupSBT,
-            CacheDependencies,
+            cacheDependencies,
             release
           )
       )
@@ -1254,6 +1280,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * `release-docs` succeeded.
    */
   lazy val postReleaseJobs: Def.Initialize[Seq[Job]] = Def.setting {
+    val cacheDependencies    = CacheDependencySteps.value
     val swapSizeGB           = ciSwapSizeGB.value
     val setSwapSpace         = SetSwapSpace.value
     val checkout             = Checkout.value
@@ -1286,7 +1313,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
                 checkout,
                 SetupJava(javaVersion),
                 SetupSBT,
-                CacheDependencies,
+                cacheDependencies,
                 SetupNodeJs,
                 publishToNpmRegistry
               )
@@ -1807,8 +1834,9 @@ object ZioSbtCiPlugin extends AutoPlugin {
    * and pushes to the pull request branch.
    */
   lazy val regenerateWorkflowsWorkflow: Def.Initialize[Workflow] = Def.setting {
-    val bots     = ciDependencyUpdateBots.value.map(_.login)
-    val checkout = Step.SingleStep(
+    val cacheDependencies = CacheDependencySteps.value
+    val bots              = ciDependencyUpdateBots.value.map(_.login)
+    val checkout          = Step.SingleStep(
       name = "Git Checkout",
       uses = Some(ActionRef(V("actions/checkout"))),
       parameters = Map(
@@ -1853,7 +1881,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
             checkout,
             SetupJava(),
             SetupSBT,
-            CacheDependencies,
+            cacheDependencies,
             Step.SingleStep(
               name = "Regenerate GitHub workflow files",
               run = Some(SbtCommand + " ciGenerateGithubWorkflow")
@@ -2655,13 +2683,15 @@ object ZioSbtCiPlugin extends AutoPlugin {
         Trigger.Push(branches = ciEnabledBranches.value.map(Branch.Named)),
         Trigger.PullRequest(ignoredBranches = Seq(Branch.Named("gh-pages")))
       ),
-      ciConcurrency              := Some(Workflow.defaultConcurrency),
-      ciWorkflowPermissions      := Some(Workflow.defaultPermissions),
-      ciUpdateReadmeCondition    := None,
-      ciGroupSimilarTests        := false,
-      ciSwapSizeGB               := 0,
-      ciTargetJavaVersions       := Seq("17", "21", "25"),
-      ciCheckArtifactsBuildSteps :=
+      ciConcurrency                := Some(Workflow.defaultConcurrency),
+      ciWorkflowPermissions        := Some(Workflow.defaultPermissions),
+      ciUpdateReadmeCondition      := None,
+      ciGroupSimilarTests          := false,
+      ciSwapSizeGB                 := 0,
+      ciPruneDependencyCache       := true,
+      ciPruneDependencyCacheAction := DefaultPruneDependencyCacheAction,
+      ciTargetJavaVersions         := Seq("17", "21", "25"),
+      ciCheckArtifactsBuildSteps   :=
         Seq(
           Step.SingleStep(
             name = "Check artifacts build process",
@@ -2875,11 +2905,78 @@ object ZioSbtCiPlugin extends AutoPlugin {
     uses = Some(ActionRef(V("sbt/setup-sbt")))
   )
 
-  /** The "Cache Dependencies" step, which uses coursier/cache-action. */
+  private val CacheDependenciesId = "cache-dependencies"
+
+  // On an exact hit of both caches, coursier/cache-action doesn't save them, so pruning would be wasted.
+  private val DependencyCacheWillBeSaved =
+    s"(steps.$CacheDependenciesId.outputs.cache-hit-coursier != 'true' || " +
+      s"steps.$CacheDependenciesId.outputs.cache-hit-sbt-ivy2-cache != 'true')"
+
+  /**
+   * The "Cache Dependencies" step, with the id `cache-dependencies`, which uses
+   * coursier/cache-action with the workflow name as `extraKey`. The action's
+   * keys only contain the job id, so without it, jobs with the same id in
+   * different workflows would share a cache, and "Prune Dependency Cache" in
+   * one of them would remove what the other needs.
+   */
   lazy val CacheDependencies: Step.SingleStep = Step.SingleStep(
     name = "Cache Dependencies",
-    uses = Some(ActionRef(V("coursier/cache-action")))
+    id = Some(CacheDependenciesId),
+    uses = Some(ActionRef(V("coursier/cache-action"))),
+    parameters = Map("extraKey" -> Json.Str("${{ github.workflow }}"))
   )
+
+  /**
+   * The default of `ciPruneDependencyCacheAction`: the prune-dependency-cache
+   * action of the zio-sbt repository, at the tag of this plugin's version, or
+   * at `main` when this is a snapshot or the version is unknown.
+   */
+  lazy val DefaultPruneDependencyCacheAction: String =
+    pruneDependencyCacheAction(
+      Try {
+        val jar = new java.util.jar.JarFile(new File(getClass.getProtectionDomain.getCodeSource.getLocation.toURI))
+        try jar.getManifest.getMainAttributes.getValue("Implementation-Version")
+        finally jar.close()
+      }.toOption.flatMap(Option(_))
+    )
+
+  /**
+   * Returns the reference of the prune-dependency-cache action of the zio-sbt
+   * repository for the given plugin version: tag `v<version>` for a release,
+   * `main` for a snapshot or an unknown version.
+   */
+  private[sbt] def pruneDependencyCacheAction(version: Option[String]): String = {
+    val ref = version.filterNot(v => v.contains("+") || v.endsWith("SNAPSHOT")).fold("main")("v" + _)
+    s"zio/zio-sbt/.github/actions/prune-dependency-cache@$ref"
+  }
+
+  /**
+   * Returns the "Prune Dependency Cache" step, which uses the given action
+   * reference. Placed right after "Cache Dependencies", the action resets the
+   * access times of the files in the coursier and Ivy caches, and its post
+   * step, which runs before the one of coursier/cache-action that saves the
+   * cache, deletes the directories none of whose files the job read in between,
+   * if the job succeeded. Only runs on Linux, and not when "Cache Dependencies"
+   * restored both of its caches from an exact key match, as they aren't saved
+   * again then.
+   */
+  def PruneDependencyCache(action: String): Step.SingleStep = Step.SingleStep(
+    name = "Prune Dependency Cache",
+    condition = Some(Condition.Expression(s"runner.os == 'Linux' && $DependencyCacheWillBeSaved")),
+    uses = Some(ActionRef(action))
+  )
+
+  /**
+   * "Cache Dependencies", followed by "Prune Dependency Cache" with
+   * `ciPruneDependencyCacheAction` when `ciPruneDependencyCache` is true.
+   */
+  lazy val CacheDependencySteps: Def.Initialize[Step] =
+    Def.setting {
+      val prune  = ciPruneDependencyCache.value
+      val action = ciPruneDependencyCacheAction.value
+
+      Step.StepSequence(CacheDependencies +: (if (prune) Seq(PruneDependencyCache(action)) else Seq.empty))
+    }
 
   /**
    * The steps that check the website build: "Check website build process" runs

@@ -39,7 +39,7 @@ inThisBuild(
         steps = Seq(
           Checkout.value,
           SetupJava("${{ matrix.java }}"),
-          CacheDependencies,
+          CacheDependencySteps.value,
           Step.SingleStep(name = "Test", run = Some("sbt test"))
         )
       )

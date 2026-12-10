@@ -128,6 +128,10 @@ ThisBuild / ciCheckArtifactsBuildSteps += Step.SingleStep(
   )
 )
 
+// The prune-dependency-cache action is part of this repository, so its own workflows use the
+// checked-out copy rather than a released tag that doesn't have the latest changes yet.
+ThisBuild / ciPruneDependencyCacheAction := "./.github/actions/prune-dependency-cache"
+
 lazy val root = project
   .in(file("."))
   .settings(

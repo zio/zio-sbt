@@ -36,7 +36,7 @@ inThisBuild(
         steps = Seq(
           Checkout.value,
           SetupJava("17"),
-          CacheDependencies,
+          CacheDependencySteps.value,
           Step.SingleStep(name = "Release", run = Some("sbt ci-release"))
         )
       )

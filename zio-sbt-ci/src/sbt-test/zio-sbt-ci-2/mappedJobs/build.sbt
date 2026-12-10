@@ -20,7 +20,7 @@ lazy val compileExamplesJob = Def.setting(
     steps    = Seq(
       Checkout.value,
       SetupJava("17"),
-      CacheDependencies,
+      CacheDependencySteps.value,
       Step.SingleStep(name = "Compile examples", run = Some("sbt ++${{ matrix.scala }} examples/compile"))
     )
   )

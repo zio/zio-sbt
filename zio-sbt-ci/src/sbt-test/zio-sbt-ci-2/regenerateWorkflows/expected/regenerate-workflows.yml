@@ -53,7 +53,13 @@ jobs:
     - name: Setup SBT
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
+      id: cache-dependencies
       uses: coursier/cache-action@v9.0.1
+      with:
+        extraKey: ${{ github.workflow }}
+    - name: Prune Dependency Cache
+      uses: zio/zio-sbt/.github/actions/prune-dependency-cache@main
+      if: ${{ runner.os == 'Linux' && (steps.cache-dependencies.outputs.cache-hit-coursier != 'true' || steps.cache-dependencies.outputs.cache-hit-sbt-ivy2-cache != 'true') }}
     - name: Regenerate GitHub workflow files
       run: sbt --no-colors ciGenerateGithubWorkflow
     - name: Commit and push the regenerated files if changed

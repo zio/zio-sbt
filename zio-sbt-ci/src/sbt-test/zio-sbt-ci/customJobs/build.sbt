@@ -24,7 +24,7 @@ inThisBuild(
         steps      = Seq(
           Checkout.value,
           SetupJava("17"),
-          CacheDependencies,
+          CacheDependencySteps.value,
           Step.SingleStep(name = "Integration test", run = Some("sbt it:test"))
         )
       )
@@ -45,7 +45,7 @@ inThisBuild(
           Checkout.value,
           SetupLibuv,
           SetupJava("17"),
-          CacheDependencies,
+          CacheDependencySteps.value,
           Step.SingleStep(
             name = "Compile",
             run  = Some("sbt ++${{ matrix.scala }} compile"),

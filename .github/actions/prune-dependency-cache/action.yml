@@ -1,0 +1,11 @@
+name: Prune Dependency Cache
+description: >-
+  Removes the coursier and Ivy cache directories that the job didn't read from, before
+  coursier/cache-action saves the cache. Place it right after coursier/cache-action: its main
+  step resets the access times of the cached files, and its post step, which runs before the
+  cache action's, deletes the directories none of whose files were read in between. Linux only.
+runs:
+  using: node24
+  main: main.js
+  post: post.js
+  post-if: success()

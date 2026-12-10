@@ -43,7 +43,13 @@ jobs:
     - name: Setup SBT
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
+      id: cache-dependencies
       uses: coursier/cache-action@v9.0.1
+      with:
+        extraKey: ${{ github.workflow }}
+    - name: Prune Dependency Cache
+      uses: zio/zio-sbt/.github/actions/prune-dependency-cache@main
+      if: ${{ runner.os == 'Linux' && (steps.cache-dependencies.outputs.cache-hit-coursier != 'true' || steps.cache-dependencies.outputs.cache-hit-sbt-ivy2-cache != 'true') }}
     - name: Check all code compiles
       run: sbt --no-colors +Test/compile
     - name: Check artifacts build process
@@ -72,7 +78,13 @@ jobs:
     - name: Setup SBT
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
+      id: cache-dependencies
       uses: coursier/cache-action@v9.0.1
+      with:
+        extraKey: ${{ github.workflow }}
+    - name: Prune Dependency Cache
+      uses: zio/zio-sbt/.github/actions/prune-dependency-cache@main
+      if: ${{ runner.os == 'Linux' && (steps.cache-dependencies.outputs.cache-hit-coursier != 'true' || steps.cache-dependencies.outputs.cache-hit-sbt-ivy2-cache != 'true') }}
     - name: Check if the site workflow is up to date
       run: sbt --no-colors ciCheckGithubWorkflow
     - name: Lint
@@ -106,7 +118,13 @@ jobs:
     - name: Setup SBT
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
+      id: cache-dependencies
       uses: coursier/cache-action@v9.0.1
+      with:
+        extraKey: ${{ github.workflow }}
+    - name: Prune Dependency Cache
+      uses: zio/zio-sbt/.github/actions/prune-dependency-cache@main
+      if: ${{ runner.os == 'Linux' && (steps.cache-dependencies.outputs.cache-hit-coursier != 'true' || steps.cache-dependencies.outputs.cache-hit-sbt-ivy2-cache != 'true') }}
     - name: Test
       run: sbt --no-colors ${{ matrix.scala-project }}/test
   update-readme:
@@ -131,7 +149,13 @@ jobs:
     - name: Setup SBT
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
+      id: cache-dependencies
       uses: coursier/cache-action@v9.0.1
+      with:
+        extraKey: ${{ github.workflow }}
+    - name: Prune Dependency Cache
+      uses: zio/zio-sbt/.github/actions/prune-dependency-cache@main
+      if: ${{ runner.os == 'Linux' && (steps.cache-dependencies.outputs.cache-hit-coursier != 'true' || steps.cache-dependencies.outputs.cache-hit-sbt-ivy2-cache != 'true') }}
     - name: Generate Readme
       run: sbt --no-colors docs/generateReadme
     - name: Generate Token
@@ -205,7 +229,13 @@ jobs:
     - name: Setup SBT
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
+      id: cache-dependencies
       uses: coursier/cache-action@v9.0.1
+      with:
+        extraKey: ${{ github.workflow }}
+    - name: Prune Dependency Cache
+      uses: zio/zio-sbt/.github/actions/prune-dependency-cache@main
+      if: ${{ runner.os == 'Linux' && (steps.cache-dependencies.outputs.cache-hit-coursier != 'true' || steps.cache-dependencies.outputs.cache-hit-sbt-ivy2-cache != 'true') }}
     - name: Release
       run: sbt --no-colors ci-release
       env:
@@ -234,7 +264,13 @@ jobs:
     - name: Setup SBT
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
+      id: cache-dependencies
       uses: coursier/cache-action@v9.0.1
+      with:
+        extraKey: ${{ github.workflow }}
+    - name: Prune Dependency Cache
+      uses: zio/zio-sbt/.github/actions/prune-dependency-cache@main
+      if: ${{ runner.os == 'Linux' && (steps.cache-dependencies.outputs.cache-hit-coursier != 'true' || steps.cache-dependencies.outputs.cache-hit-sbt-ivy2-cache != 'true') }}
     - name: Setup NodeJs
       uses: actions/setup-node@v7.2.0
       with:
