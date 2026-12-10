@@ -93,6 +93,10 @@ jobs:
         - ++2.13.16 moduleB
         - ++3.3.4 moduleB
     steps:
+    - name: Git Checkout
+      uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: '0'
     - name: Setup Scala
       uses: actions/setup-java@v6.3.0
       with:
@@ -103,10 +107,6 @@ jobs:
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
       uses: coursier/cache-action@v9.0.1
-    - name: Git Checkout
-      uses: actions/checkout@v7.0.1
-      with:
-        fetch-depth: '0'
     - name: Test
       run: sbt --no-colors ${{ matrix.scala-project }}/test
   update-readme:

@@ -833,10 +833,10 @@ object ZioSbtCiPlugin extends AutoPlugin {
         ),
         steps = {
           (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++ Seq(
+            checkout,
             SetupJava("${{ matrix.java }}"),
             SetupSBT,
-            CacheDependencies,
-            checkout
+            CacheDependencies
           ) ++ (if (javaPlatformMatrix.values.toSet.isEmpty) {
                   scalaVersionMatrix.values.toSeq.flatten.distinct.map { (scalaVersion: String) =>
                     Step.SingleStep(
@@ -913,10 +913,10 @@ object ZioSbtCiPlugin extends AutoPlugin {
         ),
         steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
           Seq(
+            checkout,
             SetupJava("${{ matrix.java }}"),
             SetupSBT,
             CacheDependencies,
-            checkout,
             if (javaPlatformMatrix.values.toSet.isEmpty) {
               Step.SingleStep(
                 name = "Test",
@@ -952,10 +952,10 @@ object ZioSbtCiPlugin extends AutoPlugin {
         ),
         steps = (if (swapSizeGB > 0) Seq(setSwapSpace) else Seq.empty) ++
           Seq(
+            checkout,
             SetupJava("${{ matrix.java }}"),
             SetupSBT,
             CacheDependencies,
-            checkout,
             Step.SingleStep(
               name = "Test",
               run = Some(prefixJobs + SbtCommand + " +test")
