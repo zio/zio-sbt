@@ -91,6 +91,10 @@ jobs:
         - 2.13.16
         - 3.3.4
     steps:
+    - name: Git Checkout
+      uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: '0'
     - name: Setup Scala
       uses: actions/setup-java@v6.3.0
       with:
@@ -101,10 +105,6 @@ jobs:
       uses: sbt/setup-sbt@v1.5.7
     - name: Cache Dependencies
       uses: coursier/cache-action@v9.0.1
-    - name: Git Checkout
-      uses: actions/checkout@v7.0.1
-      with:
-        fetch-depth: '0'
     - name: Test
       if: ${{ (matrix.java == '17') && (matrix.scala == '2.13.16') }}
       run: 'sbt --no-colors ++${{ matrix.scala }} moduleA/test '
