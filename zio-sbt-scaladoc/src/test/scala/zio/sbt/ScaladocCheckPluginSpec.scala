@@ -49,7 +49,7 @@ object ScaladocCheckPluginSpec extends ZIOSpecDefault {
     },
     test("platformOf reads the platform from the runtime library sbt-scalajs or sbt-scala-native adds") {
       assertTrue(
-        ScaladocCheckPlugin.platformOf(Seq("dev.zio" %% "zio" % "2.1.27")) == Platform.Jvm,
+        ScaladocCheckPlugin.platformOf(Seq("dev.zio" %% "zio" % "2.1.28")) == Platform.Jvm,
         ScaladocCheckPlugin.platformOf(Seq("org.scala-js" % "scalajs-library_2.13" % "1.23.0")) == Platform.Js,
         ScaladocCheckPlugin.platformOf(Seq("org.scala-native" %% "nativelib" % "0.5.12")) == Platform.Native
       )

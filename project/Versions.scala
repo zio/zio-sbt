@@ -7,5 +7,5 @@ object Versions {
   // which 3.8.4 and 3.9.0 do not reproduce. sbt plugins built with 3.9.0, such as
   // sbt-scala-native 0.5.14, can't be read by an older compiler.
   val Scala3 = "3.9.0"
-  val zio    = "2.1.27"
+  val zio    = "2.1.28"
 }
