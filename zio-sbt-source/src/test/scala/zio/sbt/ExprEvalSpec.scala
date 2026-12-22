@@ -31,7 +31,7 @@ object ExprEvalSpec extends ZIOSpecDefault {
     baos.toString("UTF-8")
   }
 
-  def spec: Spec[Environment with TestEnvironment with Scope, Any] =
+  def spec: Spec[Environment & TestEnvironment & Scope, Any] =
     suite("ExprEvalSpec")(
       test("single literal expression prints source and result") {
         val output = capture {
@@ -77,6 +77,8 @@ object ExprEvalSpec extends ZIOSpecDefault {
         assertTrue(output.contains("42") && output.contains("// 42"))
       },
       test("block with multiple expressions unpacks and prints each individually") {
+        // The statements of the block are what `show` prints, so they are pure on purpose
+        @scala.annotation.nowarn("msg=(?i).*pure expression.*")
         val output = capture {
           ExprEval.show {
             1 + 1

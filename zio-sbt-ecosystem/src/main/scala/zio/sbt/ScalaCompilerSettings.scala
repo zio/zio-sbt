@@ -63,7 +63,7 @@ trait ScalaCompilerSettings {
    * `Test / parallelExecution` to `false`. On other Scala versions they keep
    * the existing values.
    */
-  lazy val scala3Settings: Seq[Setting[_]] = Seq(
+  lazy val scala3Settings: Seq[Setting[?]] = Seq(
     scalacOptions --= {
       if (Keys.scalaBinaryVersion.value == "3")
         Seq("-Xfatal-warnings")
@@ -173,7 +173,7 @@ trait ScalaCompilerSettings {
       case _ =>
         List()
     }
-    platformSpecificSources(platform, conf, baseDir)(versions: _*)
+    platformSpecificSources(platform, conf, baseDir)(versions*)
   }
 
   /**
@@ -243,7 +243,7 @@ trait ScalaCompilerSettings {
     enableCrossProject: Boolean = false,
     enableScalafix: Boolean = true,
     turnCompilerWarningIntoErrors: Boolean = true
-  ): Seq[Setting[_]] =
+  ): Seq[Setting[?]] =
     (name.map(n => Keys.name := n) match {
       case Some(value) => Seq(value)
       case None        => Seq.empty
@@ -266,7 +266,7 @@ trait ScalaCompilerSettings {
         libraryDependencies ++= {
           if (enableKindProjector && scalaBinaryVersion.value != "3") {
             Seq(
-              compilerPlugin("org.typelevel" %% "kind-projector" % KindProjectorVersion cross CrossVersion.full)
+              compilerPlugin("org.typelevel" %% "kind-projector" % KindProjectorVersion).cross(CrossVersion.full)
             )
           } else Seq.empty
         },
@@ -289,7 +289,7 @@ trait ScalaCompilerSettings {
    * matches scalafix and add the `scaluzzi` rules to
    * `ThisBuild / scalafixDependencies`.
    */
-  lazy val scalafixSettings: Seq[Def.Setting[_]] =
+  lazy val scalafixSettings: Seq[Def.Setting[?]] =
     Seq(
       semanticdbEnabled := Keys.scalaBinaryVersion.value != "3",
       semanticdbOptions += "-P:semanticdb:synthetics:on",
@@ -305,7 +305,7 @@ trait ScalaCompilerSettings {
    * project `scalaVersion`, or at the `scala213` version when the project is on
    * Scala 3.
    */
-  def scalaReflectTestSettings: List[Setting[_]] = List(
+  def scalaReflectTestSettings: List[Setting[?]] = List(
     libraryDependencies ++= {
       if (scalaBinaryVersion.value == "3")
         Seq("org.scala-lang" % "scala-reflect" % ZioSbtEcosystemPlugin.autoImport.scala213.value % Test)
@@ -325,7 +325,7 @@ trait ScalaCompilerSettings {
   def enableZIO(
     enableStreaming: Boolean = false,
     enableTesting: Boolean = true
-  ): Seq[Def.Setting[_]] =
+  ): Seq[Def.Setting[?]] =
     PlatformCompat.enableZIO(enableStreaming, enableTesting)
 
   /**
@@ -333,7 +333,7 @@ trait ScalaCompilerSettings {
    * `scalaVersion`, `sbtVersion` and `isSnapshot`, and `buildInfoPackage` to
    * `packageName`.
    */
-  def buildInfoSettings(packageName: String): Seq[Setting[_]] =
+  def buildInfoSettings(packageName: String): Seq[Setting[?]] =
     Seq(
       // Wrapped explicitly with `BuildInfoKey(...)` rather than relying on its implicit
       // `SettingKey[T] => BuildInfoKey` conversion applying automatically inside a `Seq[BuildInfoKey](...)`
@@ -353,7 +353,7 @@ trait ScalaCompilerSettings {
    * `-Ymacro-annotations` option on Scala 2.13 and the `paradise` 2.1.1
    * compiler plugin on Scala 2.12.
    */
-  def macroExpansionSettings: Seq[Setting[_]] = Seq(
+  def macroExpansionSettings: Seq[Setting[?]] = Seq(
     addOptionsOn("2.13")("-Ymacro-annotations"),
     addDependenciesOn("2.12")(
       compilerPlugin(("org.scalamacros" % "paradise" % "2.1.1").cross(CrossVersion.full))
@@ -366,7 +366,7 @@ trait ScalaCompilerSettings {
    * `3`, `scala-reflect` and `scala-compiler` as `provided` dependencies at the
    * project `scalaVersion`.
    */
-  def macroDefinitionSettings: Seq[Setting[_]] =
+  def macroDefinitionSettings: Seq[Setting[?]] =
     Seq(
       scalacOptions += "-language:experimental.macros",
       libraryDependencies ++= {
@@ -383,7 +383,7 @@ trait ScalaCompilerSettings {
    * Returns settings that set `Test / fork` to `true` when the cross-project
    * platform is the JVM, and to `false` otherwise.
    */
-  def jsSettings: Seq[Setting[_]] = Seq(
+  def jsSettings: Seq[Setting[?]] = Seq(
     Test / fork := crossProjectPlatform.value == JVMPlatform // set fork to `true` on JVM to improve log readability, JS and Native need `false`
   )
 
@@ -398,7 +398,7 @@ trait ScalaCompilerSettings {
    * sources, and `Test / fork` to `true` on the JVM platform and `false`
    * otherwise.
    */
-  def nativeSettings: Seq[Setting[_]] = Seq(
+  def nativeSettings: Seq[Setting[?]] = Seq(
     doc / skip              := true,
     Compile / doc / sources := Seq.empty,
     // `Test / test`'s own value type is `Unit` on sbt 1.x but `sbt.protocol.testing.TestResult` on
@@ -413,7 +413,7 @@ trait ScalaCompilerSettings {
    * Settings that add the `-scalajs` option when the Scala binary version is
    * `3`.
    */
-  lazy val scalajs: Seq[Setting[_]] =
+  lazy val scalajs: Seq[Setting[?]] =
     addOptionsOn("3")("-scalajs")
 
   /**

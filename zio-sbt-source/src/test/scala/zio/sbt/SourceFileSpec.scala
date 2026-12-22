@@ -44,7 +44,7 @@ object SourceFileSpec extends ZIOSpecDefault {
     baos.toString(StandardCharsets.UTF_8.name())
   }
 
-  def spec: Spec[Environment with TestEnvironment with Scope, Any] =
+  def spec: Spec[Environment & TestEnvironment & Scope, Any] =
     suite("SourceFileSpec")(
       suite("fileExtension")(
         test("extracts scala extension") {

@@ -28,20 +28,23 @@ import sbt._
  * operator.
  */
 private[sbt] object PlatformCompat {
-  def unusedCompileDependenciesFilterSettings: Seq[Setting[_]] = Seq(
+  // sbt 2.x takes a `URI` for `homepage` and `ScmInfo`, and deprecates `url`
+  def webAddress(address: String): java.net.URI = uri(address)
+
+  def unusedCompileDependenciesFilterSettings: Seq[Setting[?]] = Seq(
     unusedCompileDependenciesFilter -= moduleFilter("org.scala-js", "scalajs-library")
   )
 
   // `Test / test`'s value type is `sbt.protocol.testing.TestResult` on this axis (was `Unit`
   // under sbt 1.x); `Passed` matches the original intent of treating a compiled-but-not-run test
   // suite as a non-failure.
-  def skippedTestSetting: Setting[_] =
+  def skippedTestSetting: Setting[?] =
     Test / test := {
       val _ = (Test / compile).value
       sbt.protocol.testing.TestResult.Passed
     }
 
-  def enableZIO(enableStreaming: Boolean, enableTesting: Boolean): Seq[Def.Setting[_]] =
+  def enableZIO(enableStreaming: Boolean, enableTesting: Boolean): Seq[Def.Setting[?]] =
     Seq(libraryDependencies += "dev.zio" %% "zio" % ZioSbtEcosystemPlugin.autoImport.zioVersion.value) ++
       (if (enableTesting)
          Seq(

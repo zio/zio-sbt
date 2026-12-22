@@ -29,7 +29,7 @@ import sbt._
  * `publishToNpm`) find nothing there. On sbt 1.x the settings are empty.
  */
 private[sbt] object WebsitePluginCompat {
-  def runMdocInServerSettings: Seq[Setting[_]] = Seq(
+  def runMdocInServerSettings: Seq[Setting[?]] = Seq(
     Compile / runMain / clientSide := false
   )
 }

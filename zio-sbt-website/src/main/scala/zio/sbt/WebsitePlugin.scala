@@ -320,21 +320,21 @@ object WebsitePlugin extends sbt.AutoPlugin {
      * more when 12 are not unique). It falls back to the project `version`
      * (with a warning) when git cannot supply the hash.
      */
-    final case object HashVersioning extends VersioningScheme
+    case object HashVersioning extends VersioningScheme
 
     /**
      * The version is the latest git tag that starts with `v`, without the `v`,
      * taken by the committer date of the tags. It falls back to the
      * `HashVersioning` version when the repository has no such tag.
      */
-    final case object SemanticVersioning extends VersioningScheme
+    case object SemanticVersioning extends VersioningScheme
   }
 
   import autoImport.*
 
   override def requires: Plugins = MdocPlugin && UnifiedScaladocPlugin
 
-  override lazy val projectSettings: Seq[Setting[_]] =
+  override lazy val projectSettings: Seq[Setting[?]] =
     Seq(
       compileDocs             := compileDocsTask.evaluated,
       websiteDir              := Paths.get((ThisBuild / baseDirectory).value.getPath, "website"),
@@ -803,7 +803,7 @@ object WebsitePlugin extends sbt.AutoPlugin {
   private def prefixUrlsWith(markdown: String, prefix: String): String = {
     val regex = """\(((?!http)\S*\.(png|jpg|mdx?|scala|java)\b)\)""".r
 
-    regex.replaceAllIn(markdown, '(' + prefix + _.group(1) + ')')
+    regex.replaceAllIn(markdown, "(" + prefix + _.group(1) + ")")
   }
 
   /**
