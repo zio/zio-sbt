@@ -15,7 +15,7 @@ enablePlugins(ZioSbtEcosystemPlugin, ZioSbtCiPlugin)
 // meta-build itself has moved to sbt 2.x. Since this repo's meta-build stays on sbt 1.13.0 (see
 // project/build.properties) while its plugins dual-cross-build for sbt-2.x consumers, the
 // Scala-3 axis must instead be pinned to a real sbt 2.x release explicitly.
-lazy val Sbt2Version = "2.0.7"
+lazy val Sbt2Version = "2.1.4"
 
 lazy val pluginCrossBuildSettings = Seq(
   // Only overridden for the Scala-3 axis; every other axis falls through to whatever
@@ -27,7 +27,7 @@ lazy val pluginCrossBuildSettings = Seq(
   }
 )
 
-// Scala 3.8.4 (see project/Versions.scala) rejects `-release:11`, the flag `stdSettings()` bakes in
+// Scala 3.8+ (see project/Versions.scala) rejects `-release:11`, the flag `stdSettings()` bakes in
 // from its `javaPlatform` *parameter* default (a plain String captured at settings-definition time,
 // not a dynamic key read, so overriding the `javaPlatform` SettingKey itself has no effect on it).
 // Scoped to the Scala-3 axis only by rewriting `scalacOptions` after the fact - the sbt-1.x/2.12 axis
@@ -114,7 +114,7 @@ inThisBuild(
 // (project scope) is silently never read - it must be scoped to `ThisBuild` explicitly here.
 //
 // `+publishLocal` (the default `ciCheckArtifactsBuildSteps` step) already publishes every
-// cross-built module's sbt-2.x/Scala-3 artifacts, so this step just proves a real sbt 2.0.7
+// cross-built module's sbt-2.x/Scala-3 artifacts, so this step just proves a real sbt 2.x
 // process can resolve and use them - the `-sbt2` scripted fixtures added alongside the existing
 // sbt-1.x ones in zio-sbt-ecosystem/zio-sbt-website/zio-sbt-ci/zio-sbt-scaladoc.
 ThisBuild / ciCheckArtifactsBuildSteps += Step.SingleStep(
