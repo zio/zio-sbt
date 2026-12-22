@@ -127,7 +127,7 @@ object ScaladocCheckPlugin extends AutoPlugin {
 
   override def projectConfigurations: Seq[Configuration] = Seq(ScaladocCheck)
 
-  override def projectSettings: Seq[Setting[_]] =
+  override def projectSettings: Seq[Setting[?]] =
     inConfig(ScaladocCheck)(Defaults.configSettings) ++ Seq(
       ScaladocCheck / unmanagedSourceDirectories   := Nil,
       ScaladocCheck / unmanagedResourceDirectories := Nil,

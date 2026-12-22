@@ -86,7 +86,7 @@ object Tasks {
    * Settings that bind the `build`, `enableStrictCompile` and
    * `disableStrictCompile` tasks.
    */
-  lazy val settings: Seq[Setting[_]] = Seq(
+  lazy val settings: Seq[Setting[?]] = Seq(
     build                := buildImpl.value,
     enableStrictCompile  := enableStrictCompileImpl.value,
     disableStrictCompile := disableStrictCompileImpl.value

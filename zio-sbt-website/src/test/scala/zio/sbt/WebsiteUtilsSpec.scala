@@ -45,7 +45,7 @@ object WebsiteUtilsSpec extends ZIOSpecDefault {
     }
 
   private def latest(tags: String*): Task[Option[String]] =
-    repoWithTags(tags: _*).map(WebsiteUtils.releaseVersionIn(_, _ => ()))
+    repoWithTags(tags*).map(WebsiteUtils.releaseVersionIn(_, _ => ()))
 
   private def git(dir: File, args: String*): Unit = {
     val config = Seq("-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "tag.gpgSign=false")

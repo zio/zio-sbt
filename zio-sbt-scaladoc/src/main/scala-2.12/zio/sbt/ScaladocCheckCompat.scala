@@ -38,7 +38,7 @@ private[sbt] object ScaladocCheckCompat {
   def classpathAndPositionSettings(
     config: Configuration,
     generate: TaskKey[Seq[(File, Generated)]]
-  ): Seq[Setting[_]] = Seq(
+  ): Seq[Setting[?]] = Seq(
     config / dependencyClasspath :=
       ((Compile / fullClasspath).value ++ (config / managedClasspath).value).distinct,
     config / sourcePositionMappers := (config / sourcePositionMappers).value :+
