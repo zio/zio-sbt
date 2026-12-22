@@ -191,32 +191,32 @@ object WebsiteUtils {
     /**
      * The `Production Ready` stage, with a bright green badge.
      */
-    final case object ProductionReady extends ProjectStage(name = "Production Ready", "brightgreen")
+    case object ProductionReady extends ProjectStage(name = "Production Ready", "brightgreen")
 
     /**
      * The `Development` stage, with a green badge.
      */
-    final case object Development extends ProjectStage(name = "Development", "green")
+    case object Development extends ProjectStage(name = "Development", "green")
 
     /**
      * The `Experimental` stage, with a yellow-green badge.
      */
-    final case object Experimental extends ProjectStage(name = "Experimental", "yellowgreen")
+    case object Experimental extends ProjectStage(name = "Experimental", "yellowgreen")
 
     /**
      * The `Research` stage, with a yellow badge.
      */
-    final case object Research extends ProjectStage(name = "Research", "yellow")
+    case object Research extends ProjectStage(name = "Research", "yellow")
 
     /**
      * The `Concept` stage, with an orange badge.
      */
-    final case object Concept extends ProjectStage(name = "Concept", "orange")
+    case object Concept extends ProjectStage(name = "Concept", "orange")
 
     /**
      * The `Deprecated` stage, with a red badge.
      */
-    final case object Deprecated extends ProjectStage(name = "Deprecated", "red")
+    case object Deprecated extends ProjectStage(name = "Deprecated", "red")
   }
 
   /**

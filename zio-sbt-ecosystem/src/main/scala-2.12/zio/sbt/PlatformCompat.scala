@@ -29,16 +29,19 @@ import sbt._
  * operator.
  */
 private[sbt] object PlatformCompat {
-  def unusedCompileDependenciesFilterSettings: Seq[Setting[_]] = Seq(
+  // sbt 1.x takes a `URL` for `homepage` and `ScmInfo`
+  def webAddress(address: String): java.net.URL = url(address)
+
+  def unusedCompileDependenciesFilterSettings: Seq[Setting[?]] = Seq(
     unusedCompileDependenciesFilter -= moduleFilter("org.scala-js", "scalajs-library")
   )
 
   // `Test / test`'s value type is `Unit` on this axis; see the `scala-3` sibling for why this
   // can't be a single shared expression.
-  def skippedTestSetting: Setting[_] =
+  def skippedTestSetting: Setting[?] =
     Test / test := { val _ = (Test / compile).value; () }
 
-  def enableZIO(enableStreaming: Boolean, enableTesting: Boolean): Seq[Def.Setting[_]] =
+  def enableZIO(enableStreaming: Boolean, enableTesting: Boolean): Seq[Def.Setting[?]] =
     Seq(libraryDependencies += "dev.zio" %%% "zio" % ZioSbtEcosystemPlugin.autoImport.zioVersion.value) ++
       (if (enableTesting)
          Seq(

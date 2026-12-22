@@ -267,7 +267,7 @@ object Commands {
    * Settings that register the `fix`, `fmt`, `quiet`, `lint`, `prepare` and
    * `publish-all` commands.
    */
-  lazy val settings: Seq[Setting[_]] = Seq(
+  lazy val settings: Seq[Setting[?]] = Seq(
     commands ++= Seq(
       fix.toCommand,
       fmt.toCommand,

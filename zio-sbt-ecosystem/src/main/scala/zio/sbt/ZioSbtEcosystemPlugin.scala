@@ -54,7 +54,7 @@ object ZioSbtEcosystemPlugin extends AutoPlugin {
      * with the given name and description, and list it in
      * `usefulTasksAndSettings`.
      */
-    def addCommand(commandString: List[String], name: String, description: String): Seq[Setting[_]] = {
+    def addCommand(commandString: List[String], name: String, description: String): Seq[Setting[?]] = {
       val cCommand = Commands.ComposableCommand(commandString, name, description)
       addCommand(cCommand)
     }
@@ -63,7 +63,7 @@ object ZioSbtEcosystemPlugin extends AutoPlugin {
      * Returns settings that register `command` as an sbt command and add its
      * name and description to `usefulTasksAndSettings`.
      */
-    def addCommand(command: Commands.ComposableCommand): Seq[Setting[_]] =
+    def addCommand(command: Commands.ComposableCommand): Seq[Setting[?]] =
       Seq(
         commands += command.toCommand,
         usefulTasksAndSettings += command.toItem
@@ -158,13 +158,13 @@ object ZioSbtEcosystemPlugin extends AutoPlugin {
       } else ""
     }
 
-  override def projectSettings: Seq[Setting[_]] =
+  override def projectSettings: Seq[Setting[?]] =
     Commands.settings ++ welcomeMessage ++ Seq(
       usefulTasksAndSettings := defaultTasksAndSettings,
       welcomeBannerEnabled   := true
     ) ++ Tasks.settings // ++ Tasks.settings
 
-  override def buildSettings: Seq[Def.Setting[_]] = super.buildSettings ++ Seq(
+  override def buildSettings: Seq[Def.Setting[?]] = super.buildSettings ++ Seq(
     scala3             := Versions.scala3,
     scala212           := Versions.scala212,
     scala213           := Versions.scala213,
@@ -174,15 +174,15 @@ object ZioSbtEcosystemPlugin extends AutoPlugin {
     javaPlatform       := "17"
   )
 
-  override def globalSettings: Seq[Def.Setting[_]] =
+  override def globalSettings: Seq[Def.Setting[?]] =
     super.globalSettings ++ Seq(
       licenses       := Seq(License.Apache2),
       organization   := "dev.zio",
-      homepage       := Some(url(s"https://zio.dev/${normalizedName.value}")),
+      homepage       := Some(PlatformCompat.webAddress(s"https://zio.dev/${normalizedName.value}")),
       normalizedName := (ThisBuild / name).value.toLowerCase.replaceAll(" ", "-"),
       scmInfo        := Some(
         ScmInfo(
-          url(s"https://github.com/zio/${normalizedName.value}"),
+          PlatformCompat.webAddress(s"https://github.com/zio/${normalizedName.value}"),
           s"scm:git:git@github.com:zio/${normalizedName.value}.git"
         )
       ),

@@ -32,6 +32,17 @@ lazy val pluginCrossBuildSettings = Seq(
 // not a dynamic key read, so overriding the `javaPlatform` SettingKey itself has no effect on it).
 // Scoped to the Scala-3 axis only by rewriting `scalacOptions` after the fact - the sbt-1.x/2.12 axis
 // keeps its existing `-release:11` untouched.
+// Lets the Scala 2 axes accept the Scala 3 syntax (`?` wildcards, `&`, `xs*` splices) that the sources shared with the
+// Scala 3 axis use, so that Scala 3 doesn't warn about the old syntax. This build's own setting rather than one of
+// `stdSettings()`, which the projects using zio-sbt get as well.
+lazy val scala2Source3Settings = Seq(
+  scalacOptions := {
+    val opts = scalacOptions.value
+    if (scalaBinaryVersion.value.startsWith("2.")) opts.filterNot(_.startsWith("-Xsource:")) :+ "-Xsource:3"
+    else opts
+  }
+)
+
 lazy val scala3JavaPlatformSettings = Seq(
   scalacOptions := {
     val opts = scalacOptions.value
@@ -161,6 +172,7 @@ lazy val `zio-sbt-website` =
       crossScalaVersions := Seq(Scala212, Scala3),
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
+      scala2Source3Settings,
       scriptedTestSettings,
       libraryDependencies ++= Seq(
         "dev.zio" %% "zio-test"     % zio % Test,
@@ -178,6 +190,7 @@ lazy val `zio-sbt-ecosystem` =
       crossScalaVersions := Seq(Scala212, Scala3),
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
+      scala2Source3Settings,
       scriptedTestSettings
     )
     .enablePlugins(SbtPlugin)
@@ -190,6 +203,7 @@ lazy val `zio-sbt-scaladoc` =
       crossScalaVersions := Seq(Scala212, Scala3),
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
+      scala2Source3Settings,
       scriptedTestSettings,
       // `scriptedTestSettings` turns `Test / test` into `scripted` alone, which would skip this module's
       // unit tests; run them first, on both axes, and the scripted fixtures after them on the 2.12 axis.
@@ -214,6 +228,7 @@ lazy val `zio-sbt-ci` =
       crossScalaVersions := Seq(Scala212, Scala3),
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
+      scala2Source3Settings,
       scriptedTestSettings,
       // The 39 fixtures used to run one after another and took ~12 of the ~13 minutes of each CI `Test` job.
       // `scriptedParallelInstances` only applies in batch mode, and a batch is one test *group* (a directory
@@ -237,7 +252,8 @@ lazy val `zio-sbt-githubactions` =
       stdSettings(),
       headerEndYear      := Some(2023),
       crossScalaVersions := Seq(Scala212, Scala3),
-      scala3JavaPlatformSettings
+      scala3JavaPlatformSettings,
+      scala2Source3Settings
     )
 
 lazy val `zio-sbt-source` =
@@ -250,7 +266,7 @@ lazy val `zio-sbt-source` =
       semanticdbEnabled  := true,
       semanticdbVersion  := scalafixSemanticdb.revision,
       scalacOptions ++= {
-        if (scalaBinaryVersion.value == "2.13") Seq("-Wunused:imports") else Seq()
+        if (scalaBinaryVersion.value == "2.13") Seq("-Wunused:imports", "-Xsource:3") else Seq()
       },
       libraryDependencies ++= Seq(
         "org.scalameta" %% "mdoc"         % "2.9.2",

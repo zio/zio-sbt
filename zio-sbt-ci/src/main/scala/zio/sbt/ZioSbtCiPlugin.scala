@@ -854,7 +854,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
                     javaPlatform: String <- javaPlatforms
                     scalaVersion: String <- scalaVersionMatrix.values.toSeq.flatten.distinct
                     projects              =
-                      scalaVersionMatrix.filterKeys { p =>
+                      scalaVersionMatrix.filter { case (p, _) =>
                         javaPlatformMatrix.getOrElse(p, javaPlatform).toInt <= javaPlatform.toInt
                       }.filter { case (_, versions) =>
                         versions.contains(scalaVersion)
@@ -897,7 +897,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
                  }.toList)
                } else {
                  def generateScalaProjectJavaPlatform(javaPlatform: String) =
-                   s"scala-project-java$javaPlatform" -> scalaVersionMatrix.filterKeys { p =>
+                   s"scala-project-java$javaPlatform" -> scalaVersionMatrix.filter { case (p, _) =>
                      javaPlatformMatrix.getOrElse(p, javaPlatform).toInt <= javaPlatform.toInt
                    }.flatMap { case (moduleName, versions) =>
                      versions.map { version =>
@@ -2417,7 +2417,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
     // `github.event.repository.default_branch`. So an explicit fallback branch name is needed
     // here, unlike e.g. `releaseOrSnapshotCondition`'s use of that expression.
     val branch: Branch = ciReleaseDrafterBranch.value.getOrElse {
-      ciEnabledBranches.value.headOption.map(Branch.Named).getOrElse(Branch.Named("main"))
+      ciEnabledBranches.value.headOption.map(Branch.Named(_)).getOrElse(Branch.Named("main"))
     }
 
     Workflow(
@@ -2612,7 +2612,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
       else if (file.exists && weOwn) IO.delete(file)
     }
 
-  override lazy val buildSettings: Seq[Setting[_]] =
+  override lazy val buildSettings: Seq[Setting[?]] =
     Seq(
       ciWorkflowTitle        := "CI",
       ciEnabledBranches      := Seq.empty,
@@ -2652,7 +2652,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
       ciWorkflowTriggers := Seq(
         Trigger.WorkflowDispatch(),
         Trigger.Release(Seq("published")),
-        Trigger.Push(branches = ciEnabledBranches.value.map(Branch.Named)),
+        Trigger.Push(branches = ciEnabledBranches.value.map(Branch.Named(_))),
         Trigger.PullRequest(ignoredBranches = Seq(Branch.Named("gh-pages")))
       ),
       ciConcurrency              := Some(Workflow.defaultConcurrency),

@@ -1036,7 +1036,7 @@ object Workflow {
 
       val concurrencyJson = wf.concurrency.toJsonAST.getOrElse(Json.Null)
 
-      val jobsJson = Json.Obj(wf.jobs.map(job => (job.id, job.toJsonAST.getOrElse(Json.Null))): _*)
+      val jobsJson = Json.Obj(wf.jobs.map(job => (job.id, job.toJsonAST.getOrElse(Json.Null)))*)
 
       val permissionsJson =
         if (wf.renderPermissions) wf.permissions.toJsonAST.getOrElse(Json.Null) else Json.Null
