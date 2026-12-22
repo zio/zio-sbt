@@ -43,6 +43,15 @@ lazy val scala2Source3Settings = Seq(
   }
 )
 
+// `stdSettings()` turns warnings into errors in CI on Scala 2.12 only (`scala3Settings` removes `-Xfatal-warnings` again
+// on Scala 3), so do it on the other Scala versions of this build as well. Only in CI, like `stdSettings()`, so that
+// Scalafix can still remove unused imports locally.
+lazy val fatalWarningsInCiSettings = Seq(
+  scalacOptions ++= {
+    if (sys.env.contains("CI") && scalaBinaryVersion.value != "2.12") Seq("-Werror") else Seq()
+  }
+)
+
 lazy val scala3JavaPlatformSettings = Seq(
   scalacOptions := {
     val opts = scalacOptions.value
@@ -173,6 +182,7 @@ lazy val `zio-sbt-website` =
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
       scala2Source3Settings,
+      fatalWarningsInCiSettings,
       scriptedTestSettings,
       libraryDependencies ++= Seq(
         "dev.zio" %% "zio-test"     % zio % Test,
@@ -191,6 +201,7 @@ lazy val `zio-sbt-ecosystem` =
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
       scala2Source3Settings,
+      fatalWarningsInCiSettings,
       scriptedTestSettings
     )
     .enablePlugins(SbtPlugin)
@@ -204,6 +215,7 @@ lazy val `zio-sbt-scaladoc` =
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
       scala2Source3Settings,
+      fatalWarningsInCiSettings,
       scriptedTestSettings,
       // `scriptedTestSettings` turns `Test / test` into `scripted` alone, which would skip this module's
       // unit tests; run them first, on both axes, and the scripted fixtures after them on the 2.12 axis.
@@ -229,6 +241,7 @@ lazy val `zio-sbt-ci` =
       pluginCrossBuildSettings,
       scala3JavaPlatformSettings,
       scala2Source3Settings,
+      fatalWarningsInCiSettings,
       scriptedTestSettings,
       // The 39 fixtures used to run one after another and took ~12 of the ~13 minutes of each CI `Test` job.
       // `scriptedParallelInstances` only applies in batch mode, and a batch is one test *group* (a directory
@@ -253,7 +266,8 @@ lazy val `zio-sbt-githubactions` =
       headerEndYear      := Some(2023),
       crossScalaVersions := Seq(Scala212, Scala3),
       scala3JavaPlatformSettings,
-      scala2Source3Settings
+      scala2Source3Settings,
+      fatalWarningsInCiSettings
     )
 
 lazy val `zio-sbt-source` =
@@ -268,6 +282,7 @@ lazy val `zio-sbt-source` =
       scalacOptions ++= {
         if (scalaBinaryVersion.value == "2.13") Seq("-Wunused:imports", "-Xsource:3") else Seq()
       },
+      fatalWarningsInCiSettings,
       libraryDependencies ++= Seq(
         "org.scalameta" %% "mdoc"         % "2.9.2",
         "dev.zio"       %% "zio-test"     % zio % Test,
