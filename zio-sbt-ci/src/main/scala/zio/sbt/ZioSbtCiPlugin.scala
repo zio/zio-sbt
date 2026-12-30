@@ -358,7 +358,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
       )
 
     /**
-     * The labels that decide the version bump of `$RESOLVED_VERSION` in the
+     * The labels that decide the version bump of `\$RESOLVED_VERSION` in the
      * generated `.github/release-drafter.yml`. They only have an effect when
      * `ciReleaseDrafterVersionTemplate` uses that variable. Default is `None`.
      */
@@ -369,9 +369,9 @@ object ZioSbtCiPlugin extends AutoPlugin {
 
     /**
      * The name and tag of the draft release, as a template with the variables
-     * of release-drafter. Default is `v$NEXT_PATCH_VERSION`, which always
-     * proposes the next patch version. `v$RESOLVED_VERSION` derives the version
-     * from the categories and labels of the merged pull requests.
+     * of release-drafter. Default is `v\$NEXT_PATCH_VERSION`, which always
+     * proposes the next patch version. `v\$RESOLVED_VERSION` derives the
+     * version from the categories and labels of the merged pull requests.
      */
     val ciReleaseDrafterVersionTemplate: SettingKey[String] =
       settingKey[String](
