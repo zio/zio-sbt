@@ -1,8 +1,6 @@
-// `ciCheckGithubWorkflow` scopes its `git diff`/`git ls-files` comparison to `.github/workflows`
-// only (see `WorkflowsDir` in ZioSbtCiPlugin.scala). release-drafter.yml (the generated workflow)
-// participates in that check like any other generated workflow; .github/release-drafter.yml (the
-// scaffolded config, outside .github/workflows/) must not - decision 5/spec.md §8. Directly modeled
-// on the `driftCheck` fixture's `gitInit`/hand-edit/commit mechanics using `scala.sys.process.Process`.
+// `ciCheckGithubWorkflow` covers both release-drafter files the build generates: the workflow, and the config
+// .github/release-drafter.yml. A hand-written config is not covered. Directly modeled on the `driftCheck` fixture's
+// `gitInit`/hand-edit/commit mechanics using `scala.sys.process.Process`.
 
 import scala.sys.process.Process
 
@@ -46,14 +44,22 @@ lazy val root = (project in file("."))
       run(dir, "reset", "-q", "--hard", "baseline")
     },
 
-    // A hand-edited scaffolded CONFIG file (outside .github/workflows/), committed. Unlike the
-    // workflow file, this must NOT be caught by `ciCheckGithubWorkflow` - the key scenario this
-    // fixture exists to lock in.
+    // A hand-edited generated CONFIG file, committed. This must be caught as well.
     TaskKey[Unit]("commitHandEditConfig") := {
       val dir  = baseDirectory.value
       val file = dir / ".github" / "release-drafter.yml"
       IO.write(file, IO.read(file) + "\n# hand-edited-config\n")
       run(dir, "add", "-A")
-      run(dir, "commit", "-q", "-m", "hand-edit the scaffolded release-drafter config")
-    }
+      run(dir, "commit", "-q", "-m", "hand-edit the generated release-drafter config")
+    },
+
+    TaskKey[Unit]("commitHandWrittenConfig") := {
+      val dir = baseDirectory.value
+      IO.write(dir / ".github" / "release-drafter.yml", "template: $CHANGES\n")
+      run(dir, "add", "-A")
+      run(dir, "commit", "-q", "-m", "replace the generated release-drafter config")
+    },
+
+    TaskKey[Unit]("editHandWrittenConfig") :=
+      IO.append(baseDirectory.value / ".github" / "release-drafter.yml", "# edited\n")
   )

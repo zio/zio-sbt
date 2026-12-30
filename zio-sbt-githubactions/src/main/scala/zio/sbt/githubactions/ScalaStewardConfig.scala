@@ -46,8 +46,9 @@ case class ScalaStewardGroupingRule(name: String, filter: Seq[ScalaStewardGroupF
 
 /**
  * Full `.scala-steward.conf` document. Every field defaults to empty or `None`,
- * and `ScalaStewardConfig.render` returns `None` for a configuration that
- * leaves all of them at those defaults.
+ * except `customLabels`, the labels Scala Steward puts on its pull requests: it
+ * defaults to `dependencies`, which sorts them into the "Dependency Updates"
+ * section of the release notes.
  */
 case class ScalaStewardConfig(
   pins: Seq[ScalaStewardDependency] = Seq.empty,
@@ -59,7 +60,8 @@ case class ScalaStewardConfig(
   pullRequestsFrequency: Option[String] = None,
   grouping: Seq[ScalaStewardGroupingRule] = Seq.empty,
   assignees: Seq[String] = Seq.empty,
-  reviewers: Seq[String] = Seq.empty
+  reviewers: Seq[String] = Seq.empty,
+  customLabels: Seq[String] = Seq("dependencies")
 )
 
 /** Rendering of [[ScalaStewardConfig]] as a `.scala-steward.conf` document. */
@@ -95,9 +97,8 @@ object ScalaStewardConfig {
     "[" + values.map(hoconStr).mkString(", ") + "]"
 
   /**
-   * Renders the HOCON document, omitting every field left at its default/empty
-   * value. Returns `None` (rather than `Some("")`) when the whole config is
-   * default.
+   * Renders the HOCON document, omitting every empty field. Returns `None`
+   * (rather than `Some("")`) when all of them are empty.
    */
   def render(config: ScalaStewardConfig): Option[String] = {
     val lines = Seq(
@@ -116,7 +117,9 @@ object ScalaStewardConfig {
         )
       else None,
       if (config.assignees.nonEmpty) Some(s"assignees = ${renderStringList(config.assignees)}") else None,
-      if (config.reviewers.nonEmpty) Some(s"reviewers = ${renderStringList(config.reviewers)}") else None
+      if (config.reviewers.nonEmpty) Some(s"reviewers = ${renderStringList(config.reviewers)}") else None,
+      if (config.customLabels.nonEmpty) Some(s"pullRequests.customLabels = ${renderStringList(config.customLabels)}")
+      else None
     ).flatten
 
     if (lines.isEmpty) None else Some(lines.mkString("\n") + "\n")

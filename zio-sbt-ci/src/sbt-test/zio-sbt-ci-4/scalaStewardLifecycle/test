@@ -1,5 +1,4 @@
-# 1. false -> true: enabling generates the workflow and scaffolds the config (a non-empty
-#    ciScalaStewardConfig is required here, or nothing would ever be scaffolded to hand-edit).
+# 1. false -> true: enabling generates the workflow and scaffolds the config.
 > set ThisBuild / ciEnableScalaSteward := true
 > set ThisBuild / ciScalaStewardConfig := zio.sbt.githubactions.ScalaStewardConfig(updatesLimit = Some(3))
 > ciGenerateGithubWorkflow

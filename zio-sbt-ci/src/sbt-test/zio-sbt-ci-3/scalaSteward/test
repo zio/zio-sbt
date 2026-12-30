@@ -5,5 +5,17 @@
 # Compare the generated workflows against the recorded golden copies.
 > checkWorkflows
 
-# An all-default ciScalaStewardConfig must not scaffold .scala-steward.conf at all.
+# The default ciScalaStewardConfig only labels the pull requests.
+> checkConfig
+
+# A config with nothing in it must not scaffold .scala-steward.conf at all.
+> deleteConfig
+> set ThisBuild / ciScalaStewardConfig := zio.sbt.githubactions.ScalaStewardConfig(customLabels = Seq.empty)
+> ciGenerateGithubWorkflow
+> checkConfigAbsent
+
+# Nor may one shadow a config that the library keeps under .github.
+> writeConfigUnderGithub
+> set ThisBuild / ciScalaStewardConfig := zio.sbt.githubactions.ScalaStewardConfig()
+> ciGenerateGithubWorkflow
 > checkConfigAbsent

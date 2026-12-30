@@ -1,0 +1,28 @@
+# 1. Off by default.
+> ciGenerateGithubWorkflow
+> checkAbsent
+
+# 2. A build with a single module gets no labeler: every change would get the same label.
+> set ThisBuild / ciEnableLabeler := true
+> ciGenerateGithubWorkflow
+> checkAbsent
+
+# 3. With a second label it does, and the drift check covers both files.
+> set ThisBuild / ciLabelerRules := Seq(zio.sbt.githubactions.LabelerRule("documentation", Seq("docs/**")))
+> ciGenerateGithubWorkflow
+> checkPresent
+> gitInit
+> ciCheckGithubWorkflow
+> commitHandEditConfig
+-> ciCheckGithubWorkflow
+
+# 4. Without derived rules, only the given ones count.
+> set ThisBuild / ciLabelerDeriveRules := false
+> ciGenerateGithubWorkflow
+> checkAbsent
+
+# 5. Turning it off never deletes hand-written files.
+> writeHandWritten
+> set ThisBuild / ciEnableLabeler := false
+> ciGenerateGithubWorkflow
+> checkPresent

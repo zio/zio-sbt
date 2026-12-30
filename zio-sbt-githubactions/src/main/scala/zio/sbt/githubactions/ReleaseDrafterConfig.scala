@@ -20,20 +20,59 @@ import zio.json._
 import zio.json.ast.Json
 
 /**
- * One release-drafter category: PRs carrying any of `labels` are bucketed under
- * `title`.
+ * One release-drafter category, a section of the release notes. A pull request
+ * belongs to it when it carries any of `labels`, or when its title starts with
+ * any of `titlePrefixes` in the style of conventional commits (`fix: ...`,
+ * `fix(core): ...`), unless it carries one of `excludeLabels`.
+ *
+ * release-drafter matches prefixes case-sensitively, so each one is rendered as
+ * written and capitalized. `semverIncrement` is `"major"`, `"minor"` or
+ * `"patch"`; it only affects the `\$RESOLVED_VERSION` variable. With
+ * `exclusive`, a pull request in this category is not listed again in a later
+ * one.
  */
-case class ReleaseDrafterCategory(title: String, labels: Seq[String])
+case class ReleaseDrafterCategory(
+  title: String,
+  labels: Seq[String],
+  titlePrefixes: Seq[String] = Seq.empty,
+  excludeLabels: Seq[String] = Seq.empty,
+  semverIncrement: Option[String] = None,
+  exclusive: Boolean = true
+)
 
 /** The JSON encoder of [[ReleaseDrafterCategory]]. */
 object ReleaseDrafterCategory {
 
-  /** Encodes a category as an object with the keys `title` and `labels`. */
+  /**
+   * Encodes a category as an object with the keys `title`, `semver-increment`,
+   * `exclusive` and `when`. `when` lists the label condition and the title
+   * condition, which are alternatives, and is left out when there is neither.
+   */
   implicit val encoder: JsonEncoder[ReleaseDrafterCategory] =
     JsonEncoder[Json].contramap { c =>
+      val exclude: Seq[(String, Json)] =
+        if (c.excludeLabels.isEmpty) Seq.empty
+        else Seq("exclude-labels" -> c.excludeLabels.toJsonAST.getOrElse(Json.Null))
+
+      val byLabel =
+        if (c.labels.isEmpty) None
+        else Some(Json.Obj((("labels" -> c.labels.toJsonAST.getOrElse(Json.Null)) +: exclude)*))
+
+      val types   = c.titlePrefixes.flatMap(p => Seq(p, p.capitalize)).distinct
+      val byTitle =
+        if (types.isEmpty) None
+        else
+          Some(
+            Json.Obj((("conventional" -> Json.Obj("types" -> types.toJsonAST.getOrElse(Json.Null))) +: exclude)*)
+          )
+
+      val conditions = byLabel.toList ++ byTitle.toList
+
       Json.Obj(
         ("title", Json.Str(c.title)),
-        ("labels", c.labels.toJsonAST.getOrElse(Json.Null))
+        ("semver-increment", c.semverIncrement.toJsonAST.getOrElse(Json.Null)),
+        ("exclusive", if (c.exclusive) Json.Bool(true) else Json.Null),
+        ("when", if (conditions.isEmpty) Json.Null else Json.Arr(conditions*))
       )
     }
 }
@@ -51,22 +90,26 @@ case class ReleaseDrafterVersionResolver(
   default: String = "patch"
 )
 
-/** The JSON encoder of [[ReleaseDrafterVersionResolver]]. */
+/** The JSON encoding of [[ReleaseDrafterVersionResolver]]. */
 object ReleaseDrafterVersionResolver {
 
   /**
-   * Encodes a resolver as the keys `major`, `minor` and `patch`, each with its
-   * `labels`, plus `default`.
+   * Encodes a resolver as `categories` entries of the type `version-resolver`:
+   * one for each bump that has labels, then one without a condition for
+   * `default`.
    */
-  implicit val encoder: JsonEncoder[ReleaseDrafterVersionResolver] =
-    JsonEncoder[Json].contramap { v =>
+  private[githubactions] def toCategories(v: ReleaseDrafterVersionResolver): Seq[Json] = {
+    def entry(increment: String, labels: Seq[String]): Json =
       Json.Obj(
-        ("major", Json.Obj("labels" -> v.major.toJsonAST.getOrElse(Json.Null))),
-        ("minor", Json.Obj("labels" -> v.minor.toJsonAST.getOrElse(Json.Null))),
-        ("patch", Json.Obj("labels" -> v.patch.toJsonAST.getOrElse(Json.Null))),
-        ("default", Json.Str(v.default))
+        ("type", Json.Str("version-resolver")),
+        ("semver-increment", Json.Str(increment)),
+        ("when", if (labels.isEmpty) Json.Null else Json.Obj("labels" -> labels.toJsonAST.getOrElse(Json.Null)))
       )
-    }
+
+    Seq("major" -> v.major, "minor" -> v.minor, "patch" -> v.patch).collect {
+      case (increment, labels) if labels.nonEmpty => entry(increment, labels)
+    } :+ entry(v.default, Seq.empty)
+  }
 }
 
 /**
@@ -104,21 +147,23 @@ object ReleaseDrafterAutolabelerRule {
 
 /**
  * Full `.github/release-drafter.yml` document. The keys are rendered in the
- * order `name-template`, `tag-template`, `categories`, `exclude-labels`,
- * `change-template`, `change-title-escapes`, `autolabeler`, `version-resolver`,
- * `template`, `sort-by`, `sort-direction`.
+ * order `name-template`, `tag-template`, `categories`, `change-template`,
+ * `change-title-escapes`, `autolabeler`, `template`, `sort-by`,
+ * `sort-direction`.
  *
- * `exclude-labels` and `autolabeler` are left out when their sequences are
- * empty, and `change-title-escapes`, `version-resolver`, `sort-by` and
- * `sort-direction` when they are `None`. The name and tag templates default to
- * `v` followed by release-drafter's next patch version variable.
+ * `excludeLabels` and `versionResolver` are rendered as the last entries of
+ * `categories`, with the types `pre-exclude` and `version-resolver`.
+ * `autolabeler` is left out when it is empty, and `change-title-escapes`,
+ * `sort-by` and `sort-direction` when they are `None`. The name and tag
+ * templates default to `v` followed by release-drafter's next patch version
+ * variable.
  */
 case class ReleaseDrafterConfig(
   nameTemplate: String = "v$NEXT_PATCH_VERSION",
   tagTemplate: String = "v$NEXT_PATCH_VERSION",
   categories: Seq[ReleaseDrafterCategory] = Seq.empty,
   excludeLabels: Seq[String] = Seq.empty,
-  changeTemplate: String = "- $TITLE @$AUTHOR (#$NUMBER)",
+  changeTemplate: String = "- $CHANGE_TITLE @$CHANGE_AUTHOR ($CHANGE_REFERENCE)",
   changeTitleEscapes: Option[String] = None,
   autolabeler: Seq[ReleaseDrafterAutolabelerRule] = Seq.empty,
   versionResolver: Option[ReleaseDrafterVersionResolver] = None,
@@ -136,21 +181,29 @@ object ReleaseDrafterConfig {
    */
   implicit val encoder: JsonEncoder[ReleaseDrafterConfig] =
     JsonEncoder[Json].contramap { c =>
+      val preExclude =
+        if (c.excludeLabels.isEmpty) Seq.empty
+        else
+          Seq(
+            Json.Obj(
+              ("type", Json.Str("pre-exclude")),
+              ("when", Json.Obj("labels" -> c.excludeLabels.toJsonAST.getOrElse(Json.Null)))
+            )
+          )
+      val categories =
+        c.categories.map(_.toJsonAST.getOrElse(Json.Null)) ++ preExclude ++
+          c.versionResolver.toList.flatMap(ReleaseDrafterVersionResolver.toCategories)
+
       Json.Obj(
         ("name-template", Json.Str(c.nameTemplate)),
         ("tag-template", Json.Str(c.tagTemplate)),
-        ("categories", c.categories.toJsonAST.getOrElse(Json.Null)),
-        (
-          "exclude-labels",
-          if (c.excludeLabels.nonEmpty) c.excludeLabels.toJsonAST.getOrElse(Json.Null) else Json.Null
-        ),
+        ("categories", Json.Arr(categories*)),
         ("change-template", Json.Str(c.changeTemplate)),
         ("change-title-escapes", c.changeTitleEscapes.toJsonAST.getOrElse(Json.Null)),
         (
           "autolabeler",
           if (c.autolabeler.nonEmpty) c.autolabeler.toJsonAST.getOrElse(Json.Null) else Json.Null
         ),
-        ("version-resolver", c.versionResolver.toJsonAST.getOrElse(Json.Null)),
         ("template", Json.Str(c.template)),
         ("sort-by", c.sortBy.toJsonAST.getOrElse(Json.Null)),
         ("sort-direction", c.sortDirection.toJsonAST.getOrElse(Json.Null))
