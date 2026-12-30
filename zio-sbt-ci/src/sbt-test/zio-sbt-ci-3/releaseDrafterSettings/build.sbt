@@ -11,8 +11,16 @@ ThisBuild / ciEnableReleaseDrafter := true
 ThisBuild / ciReleaseDrafterBranch := Some(Branch.Named("series/2.x"))
 ThisBuild / ciReleaseDrafterCategories := Seq(
   ReleaseDrafterCategory("Features", Seq("feature", "enhancement")),
-  ReleaseDrafterCategory("Fixes", Seq("bug"))
+  ReleaseDrafterCategory(
+    "Fixes",
+    labels = Seq("bug"),
+    titlePrefixes = Seq("fix"),
+    excludeLabels = Seq("dependencies"),
+    semverIncrement = Some("patch"),
+    exclusive = false
+  )
 )
+ThisBuild / ciReleaseDrafterVersionTemplate := "v$RESOLVED_VERSION"
 ThisBuild / ciReleaseDrafterExcludeLabels := Seq("skip-changelog", "internal")
 ThisBuild / ciReleaseDrafterVersionResolver := Some(
   ReleaseDrafterVersionResolver(major = Seq("breaking"), minor = Seq("feature"), patch = Seq("fix"))

@@ -21,7 +21,9 @@ To use the plugin, install the [ZIO Assistant](https://github.com/apps/zio-assis
 | `.github/workflows/auto-approve.yml`       | Always                                                                                      |
 | `.github/workflows/auto-merge.yml`         | Always                                                                                      |
 | `.github/workflows/deploy-preview.yml`     | `ciEnableDeployPreview` is `true`                                                           |
-| `.github/workflows/release-drafter.yml`    | `ciEnableReleaseDrafter` is `true` (the default). Scaffolds `.github/release-drafter.yml` once |
+| `.github/workflows/release-drafter.yml`    | `ciEnableReleaseDrafter` is `true` (the default)                                       |
+| `.github/release-drafter.yml`              | `ciEnableReleaseDrafter` is `true`, unless a hand-written one exists                        |
+| `.github/workflows/labeler.yml`, `.github/labeler.yml` | `ciEnableLabeler` is `true` and there are at least two labels                   |
 | `.github/workflows/scala-steward.yml`      | `ciEnableScalaSteward` is `true` (the default). Scaffolds `.scala-steward.conf` once when `ciScalaStewardConfig` renders content |
 | `.github/dependabot.yml`                   | `ciEnableDependabot` is `true` (the default)                                                |
 | `.github/workflows/regenerate-workflows.yml` | `ciEnableRegenerateWorkflows` is `true` (the default)                                     |
@@ -75,19 +77,23 @@ All settings are `ThisBuild`-scoped.
 | `ciSeparateWebsiteBuildJob` | `Boolean` | `false` | Moves the website steps (the website build check and, with `ciEnableDeployPreview`, the artifact upload) out of `build` into a `build-website` job that runs beside it. `build` keeps the compile, artifact and Scaladoc steps, and `ci` waits for both. A pull request then waits for the slower of the two jobs instead of their sum |
 | `ciEnableDeployPreview` | `Boolean` | `false` | Adds website-artifact upload steps to `build` and generates `deploy-preview.yml`. Requires `NETLIFY_AUTH_TOKEN`/`NETLIFY_SITE_ID` secrets |
 | `ciDeployPreviewMode` | `DeployPreviewMode` | `DeployPreviewMode.Automatic` | Only used with `ciEnableDeployPreview`. `Automatic` deploys every successful pull-request CI run; `OnDemand` posts a "Deploy preview" checkbox comment and deploys only when it is ticked |
-| `ciEnableReleaseDrafter` | `Boolean` | `true` | Generates `release-drafter.yml` and scaffolds `.github/release-drafter.yml` (once). Overwrites a hand-written `release-drafter.yml` when on; when off, only deletes a copy it generated itself |
-| `ciReleaseDrafterCategories` | `Seq[ReleaseDrafterCategory]` | Features/Bug Fixes/Maintenance/Dependency Updates | Categories written into the scaffolded config on first generation only |
-| `ciReleaseDrafterVersionResolver` | `Option[ReleaseDrafterVersionResolver]` | `None` | Optional `version-resolver` block for the scaffolded config |
-| `ciReleaseDrafterAutolabeler` | `Seq[ReleaseDrafterAutolabelerRule]` | `Seq.empty` | Optional `autolabeler` rules for the scaffolded config |
-| `ciReleaseDrafterExcludeLabels` | `Seq[String]` | `Seq("skip-changelog")` | `exclude-labels` for the scaffolded config |
+| `ciEnableReleaseDrafter` | `Boolean` | `true` | Generates the workflow `release-drafter.yml` and its config `.github/release-drafter.yml`. Overwrites a hand-written workflow, but not a hand-written config. When off, only deletes copies it generated itself |
+| `ciReleaseDrafterCategories` | `Seq[ReleaseDrafterCategory]` | Breaking/New/Bug Fixes/Performance/Maintenance/Documentation/Dependency Updates | Sections of the release notes, matched by label or title prefix. See [Draft Releases with Release Drafter](../how-to-guides/draft-releases-with-release-drafter.md) |
+| `ciReleaseDrafterVersionTemplate` | `String` | `"v$NEXT_PATCH_VERSION"` | Name and tag of the draft release. `"v$RESOLVED_VERSION"` derives the version from the merged pull requests |
+| `ciReleaseDrafterVersionResolver` | `Option[ReleaseDrafterVersionResolver]` | `None` | Labels that decide `$RESOLVED_VERSION` |
+| `ciReleaseDrafterAutolabeler` | `Seq[ReleaseDrafterAutolabelerRule]` | `Seq.empty` | Optional `autolabeler` rules for the config |
+| `ciReleaseDrafterExcludeLabels` | `Seq[String]` | `Seq("skip-changelog")` | Labels that keep a pull request out of the release notes |
 | `ciReleaseDrafterBranch` | `Option[Branch]` | `None` | Branch `release-drafter.yml`'s `push` trigger runs on. Falls back to the first of `ciEnabledBranches`, then `"main"` |
-| `ciUpstreamRepository` | `Option[String]` | the GitHub `owner/name` of `scmInfo` | Repository the release, docs, README, release-drafter and Scala Steward jobs run in; elsewhere, such as in a fork, they are skipped. `None` runs them everywhere |
+| `ciEnableLabeler` | `Boolean` | `false` | Generates `labeler.yml` and `.github/labeler.yml`, which label pull requests by the modules they change. Needs the labels and an Actions policy, see [Label Pull Requests by Module](../how-to-guides/label-pull-requests-by-module.md). When off, only deletes copies it generated itself |
+| `ciLabelerRules` | `Seq[LabelerRule]` | `Seq.empty` | Labeler rules added to the derived ones. A rule that names the folder of a module replaces the derived one |
+| `ciLabelerDeriveRules` | `Boolean` | `true` | Derives labeler rules from the folders of the sbt projects |
+| `ciUpstreamRepository` | `Option[String]` | the GitHub `owner/name` of `scmInfo` | Repository the release, docs, README, release-drafter, labeler and Scala Steward jobs run in; elsewhere, such as in a fork, they are skipped. `None` runs them everywhere |
 | `ciEnableScalaSteward` | `Boolean` | `true` | Generates `scala-steward.yml` and scaffolds `.scala-steward.conf` (once, only if non-empty). Overwrites a hand-written `scala-steward.yml` when on; when off, only deletes a copy it generated itself |
 | `ciScalaStewardSchedule` | `String` | `"0 0 * * *"` | Cron schedule for `scala-steward.yml`'s `schedule` trigger |
 | `ciScalaStewardTimeoutMinutes` | `Int` | `45` | `timeout-minutes` for the scala-steward job |
 | `ciScalaStewardPermissions` | `Map[String, String]` | `contents: read` | Permissions block for `scala-steward.yml`; the action authenticates via the GitHub App's installation token, not `GITHUB_TOKEN`, so no write scope is needed by default |
 | `ciScalaStewardWorkflowEnv` | `Map[String, String]` | `Map.empty` | Extra env vars for the scala-steward job |
-| `ciScalaStewardConfig` | `ScalaStewardConfig` | `ScalaStewardConfig()` | Settings scaffolded into `.scala-steward.conf` on first non-empty render |
+| `ciScalaStewardConfig` | `ScalaStewardConfig` | `ScalaStewardConfig()`, which adds the `dependencies` label | Settings scaffolded into `.scala-steward.conf` on first non-empty render |
 | `ciEnableDependabot` | `Boolean` | `true` | Generates `.github/dependabot.yml`. Overwrites a hand-written one when on; when off, only deletes a copy it generated itself |
 | `ciEnableRegenerateWorkflows` | `Boolean` | `true` | Generates `regenerate-workflows.yml`, which re-runs `ciGenerateGithubWorkflow` on bot PRs and pushes the result to the PR branch. When off, only deletes a copy it generated itself |
 | `ciDependabotConfig` | `DependabotConfig` | one weekly `github-actions` update at `/` | Content of the generated `dependabot.yml` |
@@ -139,8 +145,9 @@ All settings are `ThisBuild`-scoped.
 
 | Task | Description |
 | --- | --- |
-| `ciGenerateGithubWorkflow` | Writes `ci.yml`, `auto-approve.yml` and `auto-merge.yml`, plus `deploy-preview.yml` when `ciEnableDeployPreview` is `true` and `release-drafter.yml` (and scaffolds `.github/release-drafter.yml` once) when `ciEnableReleaseDrafter` is `true`, and scala-steward.yml (and scaffolds .scala-steward.conf once, when ciScalaStewardConfig renders non-empty content) when ciEnableScalaSteward is true, `.github/dependabot.yml` when `ciEnableDependabot` is `true`, and `regenerate-workflows.yml` when `ciEnableRegenerateWorkflows` is `true` |
+| `ciGenerateGithubWorkflow` | Writes `ci.yml`, `auto-approve.yml` and `auto-merge.yml`, plus `deploy-preview.yml` when `ciEnableDeployPreview` is `true` and `release-drafter.yml` and `.github/release-drafter.yml` when `ciEnableReleaseDrafter` is `true`, `labeler.yml` and `.github/labeler.yml` when `ciEnableLabeler` is `true`, and scala-steward.yml (and scaffolds .scala-steward.conf once, when ciScalaStewardConfig renders non-empty content) when ciEnableScalaSteward is true, `.github/dependabot.yml` when `ciEnableDependabot` is `true`, and `regenerate-workflows.yml` when `ciEnableRegenerateWorkflows` is `true` |
 | `ciCheckGithubWorkflow` | Regenerates and fails if the committed files are stale |
+| `ciPrintLabelCommands` | Prints the `gh label create` commands for the labels of the labeler |
 | `ciGenerateAutoApproveWorkflow` | Writes `auto-approve.yml` only |
 | `ciGenerateAutoMergeWorkflow` | Writes `auto-merge.yml` only |
 

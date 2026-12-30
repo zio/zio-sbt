@@ -1,0 +1,10 @@
+# Generate labeler.yml and its config for a build with several kinds of modules.
+> ciGenerateGithubWorkflow
+
+# Compare them against the recorded golden copies. The workflow runs with write access on pull requests from
+# forks: its permissions must stay minimal, and it must never check out or run their code.
+> checkWorkflows
+> checkConfig
+> checkWorkflowIsSafe
+
+> ciPrintLabelCommands

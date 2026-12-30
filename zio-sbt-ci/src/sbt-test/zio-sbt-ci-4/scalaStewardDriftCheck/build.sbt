@@ -9,9 +9,6 @@ import scala.sys.process.Process
 
 ThisBuild / name := "Test Project"
 
-// A non-empty config so .scala-steward.conf actually gets scaffolded (the default `ciEnableScalaSteward`
-// is `true`, but `ciScalaStewardConfig`'s default renders to nothing, which would otherwise leave
-// nothing outside .github/workflows/ to prove the exclusion with).
 ThisBuild / ciScalaStewardConfig := zio.sbt.githubactions.ScalaStewardConfig(updatesLimit = Some(3))
 
 def run(dir: File, args: String*): Unit = {
