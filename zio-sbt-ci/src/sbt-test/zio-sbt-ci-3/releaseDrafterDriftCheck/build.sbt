@@ -60,6 +60,12 @@ lazy val root = (project in file("."))
       run(dir, "commit", "-q", "-m", "replace the generated release-drafter config")
     },
 
+    TaskKey[Unit]("commitAll") := {
+      val dir = baseDirectory.value
+      run(dir, "add", "-A")
+      run(dir, "commit", "-q", "-m", "regenerate the workflows")
+    },
+
     TaskKey[Unit]("editHandWrittenConfig") :=
       IO.append(baseDirectory.value / ".github" / "release-drafter.yml", "# edited\n")
   )
