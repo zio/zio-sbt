@@ -41,11 +41,12 @@ These types are the values of the `ci*` settings of [ZIO SBT CI](./ci.md).
 | `DependabotConfig`             | `ciDependabotConfig`                             | `DependabotConfig(updates)`, by default one weekly `github-actions` update                            |
 | `DependabotUpdate`             | `DependabotConfig`                               | `ecosystem`, `directory = "/"`, `interval = "weekly"`, `openPullRequestsLimit`, `groups` and `excludePaths` |
 | `DependabotGroup`              | `DependabotUpdate`                               | `name`, `patterns` and `updateTypes`                                                                  |
-| `ScalaStewardConfig`           | `ciScalaStewardConfig`                           | The `.scala-steward.conf` content: `pins`, `allow`, `ignore`, `updatesLimit`, `updatePullRequests`, `commitMessage`, `pullRequestsFrequency`, `grouping`, `assignees` and `reviewers` |
+| `ScalaStewardConfig`           | `ciScalaStewardConfig`                           | The `.scala-steward.conf` content: `pins`, `allow`, `ignore`, `updatesLimit`, `updatePullRequests`, `commitMessage`, `pullRequestsFrequency`, `grouping`, `assignees`, `reviewers` and `customLabels = Seq("dependencies")` |
 | `ScalaStewardDependency`       | `ScalaStewardConfig`                             | `groupId`, `artifactId` and `version`                                                                 |
 | `ScalaStewardGroupingRule`     | `ScalaStewardConfig`                             | `name` and a `filter` of `ScalaStewardGroupFilter(group, version)`                                    |
-| `ReleaseDrafterCategory`       | `ciReleaseDrafterCategories`                     | `title` and the `labels` that put a pull request in the category                                      |
+| `ReleaseDrafterCategory`       | `ciReleaseDrafterCategories`                     | `title`, the `labels` or `titlePrefixes` that put a pull request in the category, `excludeLabels`, `semverIncrement` and `exclusive = true` |
 | `ReleaseDrafterVersionResolver`| `ciReleaseDrafterVersionResolver`                | The labels for `major`, `minor` and `patch`, and the `default` bump                                   |
 | `ReleaseDrafterAutolabelerRule`| `ciReleaseDrafterAutolabeler`                    | A `label` and the `files`, `branch`, `title` and `body` patterns that apply it                        |
+| `LabelerRule`                  | `ciLabelerRules`                                 | A `label` and the `globs` of the changed files that apply it                                          |
 
 The how-to guides show these types at work. See [Auto-Approve and Auto-Merge Dependency Update PRs](../how-to-guides/auto-approve-and-auto-merge-dependency-update-prs.md), [Configure Dependabot Updates](../how-to-guides/configure-dependabot-updates.md) and [Customize the Generated CI Jobs](../how-to-guides/customize-the-generated-ci-jobs.md).

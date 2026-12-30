@@ -49,6 +49,7 @@ const sidebars = {
         "how-to-guides/regenerate-workflows-on-bot-prs",
         "how-to-guides/enable-netlify-deploy-previews",
         "how-to-guides/draft-releases-with-release-drafter",
+        "how-to-guides/label-pull-requests-by-module",
         "how-to-guides/configure-dependabot-updates",
         "how-to-guides/configure-scala-steward",
         "how-to-guides/keep-the-workflow-in-sync",
