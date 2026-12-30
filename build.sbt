@@ -102,6 +102,9 @@ inThisBuild(
       DependencyBot.ScalaSteward("zio-scala-steward"),
       DependencyBot.Custom("zio-assistant[bot]")
     ),
+    // Labels pull requests with the modules they change. The labels have to exist in the repository, see
+    // `ciPrintLabelCommands`.
+    ciEnableLabeler := true,
     // GitHub Actions versions are pinned in zio-sbt-githubactions' `V.scala` and baked into the generated
     // workflows; `dependabot-regenerate-workflows.yml` syncs each Dependabot PR back to `V.scala`, so here
     // Dependabot has to bump the generated workflows.
