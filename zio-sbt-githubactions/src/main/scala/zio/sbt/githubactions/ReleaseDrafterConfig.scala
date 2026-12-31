@@ -147,9 +147,10 @@ object ReleaseDrafterAutolabelerRule {
 
 /**
  * Full `.github/release-drafter.yml` document. The keys are rendered in the
- * order `name-template`, `tag-template`, `categories`, `change-template`,
- * `change-authors-exclude-bots`, `change-title-escapes`, `autolabeler`,
- * `template`, `sort-by`, `sort-direction`.
+ * order `name-template`, `tag-template`, `tag-prefix`, `include-pre-releases`,
+ * `categories`, `change-template`, `change-authors-exclude-bots`,
+ * `change-title-escapes`, `autolabeler`, `template`, `sort-by`,
+ * `sort-direction`.
  *
  * `excludeLabels` and `versionResolver` are rendered as the last entries of
  * `categories`, with the types `pre-exclude` and `version-resolver`.
@@ -160,6 +161,11 @@ object ReleaseDrafterAutolabelerRule {
  *
  * `changeAuthorsExcludeBots` leaves bots out of the co-authors of a change; the
  * author of a pull request is always listed. It is only rendered when true.
+ *
+ * With `tagPrefix`, release-drafter ignores the releases and drafts whose tag
+ * does not start with it, and compares the rest without it.
+ * `includePreReleases` also considers the releases marked as prerelease on
+ * GitHub, and is only rendered when true.
  */
 case class ReleaseDrafterConfig(
   nameTemplate: String = "v$NEXT_PATCH_VERSION",
@@ -173,7 +179,9 @@ case class ReleaseDrafterConfig(
   template: String = "## Changes\n$CHANGES\n",
   sortBy: Option[String] = None,
   sortDirection: Option[String] = None,
-  changeAuthorsExcludeBots: Boolean = true
+  changeAuthorsExcludeBots: Boolean = true,
+  tagPrefix: Option[String] = None,
+  includePreReleases: Boolean = false
 )
 
 /** The JSON encoder of [[ReleaseDrafterConfig]]. */
@@ -201,6 +209,8 @@ object ReleaseDrafterConfig {
       Json.Obj(
         ("name-template", Json.Str(c.nameTemplate)),
         ("tag-template", Json.Str(c.tagTemplate)),
+        ("tag-prefix", c.tagPrefix.toJsonAST.getOrElse(Json.Null)),
+        ("include-pre-releases", if (c.includePreReleases) Json.Bool(true) else Json.Null),
         ("categories", Json.Arr(categories*)),
         ("change-template", Json.Str(c.changeTemplate)),
         ("change-authors-exclude-bots", if (c.changeAuthorsExcludeBots) Json.Bool(true) else Json.Null),

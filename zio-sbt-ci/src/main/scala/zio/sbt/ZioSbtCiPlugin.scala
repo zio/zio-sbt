@@ -379,6 +379,21 @@ object ZioSbtCiPlugin extends AutoPlugin {
       )
 
     /**
+     * The version whose release candidates the library publishes, such as
+     * `Some("1.0.0")` for the tags `v1.0.0-RC1`, `v1.0.0-RC2` and so on. The
+     * draft release is then the next candidate, and
+     * `ciReleaseDrafterVersionTemplate` is ignored. The value has to be a
+     * version of three numbers. Default is `None`.
+     *
+     * Without it, release-drafter compares the candidates as text, takes `RC9`
+     * for a later release than `RC10`, and lists every pull request since then.
+     */
+    val ciReleaseDrafterCandidateOf: SettingKey[Option[String]] =
+      settingKey[Option[String]](
+        "Version whose release candidates (v1.0.0-RC1, ...) the draft release counts up. Default is None"
+      )
+
+    /**
      * The autolabeler rules in the generated `.github/release-drafter.yml`.
      * Default is empty.
      */
@@ -2570,12 +2585,27 @@ object ZioSbtCiPlugin extends AutoPlugin {
   /**
    * The release-drafter configuration built from `ciReleaseDrafterCategories`,
    * `ciReleaseDrafterExcludeLabels`, `ciReleaseDrafterAutolabeler`,
-   * `ciReleaseDrafterVersionResolver` and `ciReleaseDrafterVersionTemplate`.
+   * `ciReleaseDrafterVersionResolver`, `ciReleaseDrafterVersionTemplate` and
+   * `ciReleaseDrafterCandidateOf`. Throws an exception when the last one is not
+   * a version of three numbers.
    */
   lazy val releaseDrafterConfig: Def.Initialize[ReleaseDrafterConfig] = Def.setting {
+    val defaultTemplate = ciReleaseDrafterVersionTemplate.value
+    val candidatePrefix = ciReleaseDrafterCandidateOf.value.map { version =>
+      if (!version.matches("""\d+\.\d+\.\d+"""))
+        sys.error(s"`ciReleaseDrafterCandidateOf` needs a version such as `1.0.0`, but it is `$version`.")
+      s"v$version-RC"
+    }
+
+    // Without the prefix, the tag of a candidate is only its number, which release-drafter reads as a
+    // major version: after 49.0.0 comes 50.0.0, whose major part is the number of the next candidate.
+    val versionTemplate = candidatePrefix.fold(defaultTemplate)(_ + "$NEXT_MAJOR_VERSION_MAJOR")
+
     ReleaseDrafterConfig(
-      nameTemplate = ciReleaseDrafterVersionTemplate.value,
-      tagTemplate = ciReleaseDrafterVersionTemplate.value,
+      nameTemplate = versionTemplate,
+      tagTemplate = versionTemplate,
+      tagPrefix = candidatePrefix,
+      includePreReleases = candidatePrefix.isDefined,
       categories = ciReleaseDrafterCategories.value,
       excludeLabels = ciReleaseDrafterExcludeLabels.value,
       autolabeler = ciReleaseDrafterAutolabeler.value,
@@ -2910,6 +2940,7 @@ object ZioSbtCiPlugin extends AutoPlugin {
       ciEnableReleaseDrafter           := true,
       ciReleaseDrafterCategories       := defaultReleaseDrafterCategories,
       ciReleaseDrafterVersionTemplate  := "v$NEXT_PATCH_VERSION",
+      ciReleaseDrafterCandidateOf      := None,
       ciReleaseDrafterVersionResolver  := None,
       ciReleaseDrafterAutolabeler      := Seq.empty,
       ciReleaseDrafterExcludeLabels    := Seq("skip-changelog"),
