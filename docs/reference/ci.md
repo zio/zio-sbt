@@ -80,6 +80,7 @@ All settings are `ThisBuild`-scoped.
 | `ciEnableReleaseDrafter` | `Boolean` | `true` | Generates the workflow `release-drafter.yml` and its config `.github/release-drafter.yml`. Overwrites a hand-written workflow, but not a hand-written config. When off, only deletes copies it generated itself |
 | `ciReleaseDrafterCategories` | `Seq[ReleaseDrafterCategory]` | Breaking/New/Bug Fixes/Performance/Maintenance/Documentation/Dependency Updates | Sections of the release notes, matched by label or title prefix. See [Draft Releases with Release Drafter](../how-to-guides/draft-releases-with-release-drafter.md) |
 | `ciReleaseDrafterVersionTemplate` | `String` | `"v$NEXT_PATCH_VERSION"` | Name and tag of the draft release. `"v$RESOLVED_VERSION"` derives the version from the merged pull requests |
+| `ciReleaseDrafterCandidateOf` | `Option[String]` | `None` | Version whose release candidates the library publishes: with `Some("1.0.0")`, the draft after `v1.0.0-RC9` is `v1.0.0-RC10`. Overrides `ciReleaseDrafterVersionTemplate` |
 | `ciReleaseDrafterVersionResolver` | `Option[ReleaseDrafterVersionResolver]` | `None` | Labels that decide `$RESOLVED_VERSION` |
 | `ciReleaseDrafterAutolabeler` | `Seq[ReleaseDrafterAutolabelerRule]` | `Seq.empty` | Optional `autolabeler` rules for the config |
 | `ciReleaseDrafterExcludeLabels` | `Seq[String]` | `Seq("skip-changelog")` | Labels that keep a pull request out of the release notes |

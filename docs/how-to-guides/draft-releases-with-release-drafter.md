@@ -55,6 +55,22 @@ ThisBuild / ciReleaseDrafterVersionTemplate := "v$RESOLVED_VERSION"
 
 The label `type: breaking` then raises the major version, so 0.8.1 is followed by 1.0.0. `ciReleaseDrafterVersionResolver` adds labels that raise the major, minor or patch version.
 
+## Draft Release Candidates
+
+A library that publishes release candidates, with tags such as `v1.0.0-RC9`, has to say so:
+
+```scala
+ThisBuild / ciReleaseDrafterCandidateOf := Some("1.0.0")
+```
+
+The draft is then the next candidate: `v1.0.0-RC10` after `v1.0.0-RC9`. Without the setting, the action compares the candidates as text and takes `RC9` for a later release than `RC10`, so the notes repeat every pull request since `RC9`.
+
+The setting overrides `ciReleaseDrafterVersionTemplate`, and it limits the action to tags that start with `v1.0.0-RC`:
+
+- When you turn it on, delete an existing draft with another tag, such as `v1.0.0`, by hand. The action no longer updates it.
+- The first candidate of a version has no previous one, so its notes list all merged pull requests. Turn the setting on after you publish `RC1`.
+- Remove the setting when you are ready for the final release. The draft becomes `v1.0.0`; check its notes, because they start at the candidate that the action takes for the latest.
+
 ## Choose the Branch
 
 The `push` trigger of `release-drafter.yml` runs on `ciReleaseDrafterBranch` when set, otherwise on the first entry of `ciEnabledBranches`, otherwise on `main`. Repositories with several release series (e.g. `series/2.x`) should set `ciReleaseDrafterBranch` explicitly.

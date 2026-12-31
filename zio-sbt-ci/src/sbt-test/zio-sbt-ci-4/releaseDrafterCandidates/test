@@ -1,0 +1,7 @@
+# The draft counts up the release candidates of the configured version.
+> ciGenerateGithubWorkflow
+> checkConfig
+
+# A value that is not a plain version is refused, because it would never match a tag.
+> set ThisBuild / ciReleaseDrafterCandidateOf := Some("v1.0.0")
+-> ciGenerateGithubWorkflow
