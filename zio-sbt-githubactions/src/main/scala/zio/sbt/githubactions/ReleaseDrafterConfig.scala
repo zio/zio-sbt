@@ -148,8 +148,8 @@ object ReleaseDrafterAutolabelerRule {
 /**
  * Full `.github/release-drafter.yml` document. The keys are rendered in the
  * order `name-template`, `tag-template`, `categories`, `change-template`,
- * `change-title-escapes`, `autolabeler`, `template`, `sort-by`,
- * `sort-direction`.
+ * `change-authors-exclude-bots`, `change-title-escapes`, `autolabeler`,
+ * `template`, `sort-by`, `sort-direction`.
  *
  * `excludeLabels` and `versionResolver` are rendered as the last entries of
  * `categories`, with the types `pre-exclude` and `version-resolver`.
@@ -157,19 +157,23 @@ object ReleaseDrafterAutolabelerRule {
  * `sort-by` and `sort-direction` when they are `None`. The name and tag
  * templates default to `v` followed by release-drafter's next patch version
  * variable.
+ *
+ * `changeAuthorsExcludeBots` leaves bots out of the co-authors of a change; the
+ * author of a pull request is always listed. It is only rendered when true.
  */
 case class ReleaseDrafterConfig(
   nameTemplate: String = "v$NEXT_PATCH_VERSION",
   tagTemplate: String = "v$NEXT_PATCH_VERSION",
   categories: Seq[ReleaseDrafterCategory] = Seq.empty,
   excludeLabels: Seq[String] = Seq.empty,
-  changeTemplate: String = "- $CHANGE_TITLE @$CHANGE_AUTHOR ($CHANGE_REFERENCE)",
+  changeTemplate: String = "- $CHANGE_TITLE $CHANGE_AUTHORS ($CHANGE_REFERENCE)",
   changeTitleEscapes: Option[String] = None,
   autolabeler: Seq[ReleaseDrafterAutolabelerRule] = Seq.empty,
   versionResolver: Option[ReleaseDrafterVersionResolver] = None,
   template: String = "## Changes\n$CHANGES\n",
   sortBy: Option[String] = None,
-  sortDirection: Option[String] = None
+  sortDirection: Option[String] = None,
+  changeAuthorsExcludeBots: Boolean = true
 )
 
 /** The JSON encoder of [[ReleaseDrafterConfig]]. */
@@ -199,6 +203,7 @@ object ReleaseDrafterConfig {
         ("tag-template", Json.Str(c.tagTemplate)),
         ("categories", Json.Arr(categories*)),
         ("change-template", Json.Str(c.changeTemplate)),
+        ("change-authors-exclude-bots", if (c.changeAuthorsExcludeBots) Json.Bool(true) else Json.Null),
         ("change-title-escapes", c.changeTitleEscapes.toJsonAST.getOrElse(Json.Null)),
         (
           "autolabeler",
