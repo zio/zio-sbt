@@ -821,6 +821,14 @@ case class Job private (
   def withTimeout(minutes: Int): Job =
     copy(jobTimeout = Some(minutes))
 
+  /** Returns a copy that needs the jobs with the given ids, and no others. */
+  private[sbt] def withNeed(jobIds: String*): Job =
+    copy(need = Chunk.fromIterable(jobIds))
+
+  /** Returns a copy with the given condition, replacing the existing one. */
+  private[sbt] def withCondition(condition: Condition): Job =
+    copy(condition = Some(condition))
+
   /**
    * Returns a copy whose job-level permissions are the given pairs, replacing
    * the existing permissions.

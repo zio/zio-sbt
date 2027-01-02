@@ -38,9 +38,9 @@ The generated `ci.yml` contains these jobs:
 | `build-website` | Only with `ciSeparateWebsiteBuildJob`: builds the website, and uploads the preview artifacts when `ciEnableDeployPreview` is on. Then `build` no longer does these |
 | `lint` | Checks the generated workflow is up to date, then runs `sbt lint` |
 | `test` | Runs the test suite across the target Java versions |
-| `update-readme` | Regenerates `README.md` from `docs/index.md` and opens a PR |
 | `ci` | Aggregate gate: succeeds only if the jobs above did. Point branch protection at this one |
 | `release` | Runs `sbt ci-release` on a published release or a manual run, and on pushes to the default branch for SNAPSHOTs |
+| `update-readme` | Regenerates `README.md` from `docs/index.md` and opens a PR. It starts after the `release` job has finished or was skipped, and on a release event it runs only if `release` succeeded |
 | `release-docs` | Publishes the docs to npm after a successful `release`, or on a manual run with `docs-only` set to `true` |
 | `notify-docs-release` | Dispatches an `update-docs` event to `zio/zio` with the docs package name and version, so the ZIO website picks up the new docs |
 
@@ -137,7 +137,7 @@ All settings are `ThisBuild`-scoped.
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
 | `ciPublishSnapshots` | `Boolean` | `true` | Also publish SNAPSHOTs on pushes to the default branch |
-| `ciUpdateReadmeCondition` | `Option[Condition]` | `None` | When to run the README job. Defaults to published releases |
+| `ciUpdateReadmeCondition` | `Option[Condition]` | `None` | When to run the README job. Defaults to published releases. The job starts after the `release` job, and on a release event it runs only if `release` succeeded, unless there is no `release` job or the build sets the job's `need` |
 | `ciDocsVersioningScheme` | `DocsVersioning` | `SemanticVersioning` | `SemanticVersioning` or `HashVersioning` |
 | `ciDependencyUpdateBots` | `Seq[DependencyBot]` | Dependabot, Renovate, `ScalaSteward("zio-scala-steward")`, `Custom("zio-assistant[bot]")` | Bots whose PRs are auto-approved and auto-merged |
 

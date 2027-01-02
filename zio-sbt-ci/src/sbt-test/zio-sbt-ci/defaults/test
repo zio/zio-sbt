@@ -9,3 +9,28 @@
 > set ThisBuild / ciUpdateReadmeJobs := Seq.empty
 > ciGenerateGithubWorkflow
 > checkNoReadmeStep
+
+# Without a release job, update-readme doesn't wait for one: GitHub rejects a workflow where a job
+# needs a job that doesn't exist.
+> session clear
+> set ThisBuild / ciReleaseJobs := Seq.empty
+> set ThisBuild / ciPostReleaseJobs := Seq.empty
+> ciGenerateGithubWorkflow
+> checkReadmeWithoutRelease
+
+# A build that chooses what update-readme needs keeps its choice.
+> session clear
+> set ThisBuild / ciUpdateReadmeJobs := (ThisBuild / ciUpdateReadmeJobs).value.map(_.copy(need = zio.Chunk("lint")))
+> ciGenerateGithubWorkflow
+> checkReadmeWithOwnNeeds
+
+# An update-readme job without a condition still waits for the release job.
+> session clear
+> set ThisBuild / ciUpdateReadmeJobs := (ThisBuild / ciUpdateReadmeJobs).value.map(_.copy(condition = None))
+> ciGenerateGithubWorkflow
+> checkReadmeWithoutCondition
+
+# The release can wait for the build jobs, which read the update-readme job, without a cycle of settings.
+> session clear
+> set ThisBuild / ciReleaseApprovalJobs := (ThisBuild / ciBuildJobs).value.map(_.id)
+> ciGenerateGithubWorkflow
