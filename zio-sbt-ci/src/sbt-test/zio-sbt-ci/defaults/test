@@ -29,3 +29,8 @@
 > set ThisBuild / ciUpdateReadmeJobs := (ThisBuild / ciUpdateReadmeJobs).value.map(_.copy(condition = None))
 > ciGenerateGithubWorkflow
 > checkReadmeWithoutCondition
+
+# The release can wait for the build jobs, which read the update-readme job, without a cycle of settings.
+> session clear
+> set ThisBuild / ciReleaseApprovalJobs := (ThisBuild / ciBuildJobs).value.map(_.id)
+> ciGenerateGithubWorkflow

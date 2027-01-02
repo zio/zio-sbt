@@ -192,7 +192,9 @@ object ZioSbtCiPlugin extends AutoPlugin {
      * The `if` condition of the `update-readme` job. With `None`, the default,
      * the job runs when the event is a published release. The generated job
      * starts after the `release` job has finished or was skipped, and on a
-     * release event it runs only if `release` succeeded.
+     * release event it runs only if `release` succeeded. This doesn't apply
+     * when there is no `release` job, or when the build sets what the job
+     * needs.
      */
     val ciUpdateReadmeCondition: SettingKey[Option[Condition]] =
       settingKey[Option[Condition]]("condition to update readme")
@@ -1325,14 +1327,15 @@ object ZioSbtCiPlugin extends AutoPlugin {
    *
    * On a release event, the README is updated only if `release` succeeded. On
    * other events, such as a push in a build that sets
-   * `ciUpdateReadmeCondition`, the job waits too, but the result doesn't
-   * matter: `release` is often skipped there.
+   * `ciUpdateReadmeCondition`, the job waits too, but runs whatever the result.
    *
    * It works on the jobs of the workflow rather than in `updateReadmeJobs`,
-   * because `ciBuildJobs` reads `ciUpdateReadmeJobs`: a build whose
-   * `ciReleaseJobs` reads the build jobs would get a cycle of settings. Does
-   * nothing when the workflow has no `release` job, or when the build chose
-   * itself what `update-readme` needs.
+   * which would have to read `ciReleaseJobs` to know whether there is a
+   * `release` job. `ciBuildJobs` reads `ciUpdateReadmeJobs`, so a build whose
+   * `ciReleaseJobs` reads the build jobs would then get a cycle of settings.
+   *
+   * Does nothing when the workflow has no `release` job, or when the build
+   * chose itself what `update-readme` needs.
    */
   private[sbt] def updateReadmeAfterRelease(jobs: Seq[Job]): Seq[Job] =
     if (!jobs.exists(_.id == "release")) jobs
